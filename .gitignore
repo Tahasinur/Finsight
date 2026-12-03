@@ -23,3 +23,7 @@ data/user_data/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Downloaded and derived datasets (rebuilt by `python -m ml.data`)
+data/raw/
+data/processed/

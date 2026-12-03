@@ -133,6 +133,29 @@ def monthly_financial_metrics(
     return pd.DataFrame.from_records(records, columns=MONTHLY_METRIC_COLUMNS)
 
 
+def monthly_category_shares(frame: pd.DataFrame) -> pd.DataFrame:
+    """Share of each month's expenses spent in each category (rows sum to 1).
+
+    Returns one row per month (index) and one column per category, lower-cased.
+    Months with no expenses are left out.
+    """
+    expenses = frame.loc[frame["type"] == "expense"]
+    if expenses.empty:
+        return pd.DataFrame()
+    expenses = expenses.assign(
+        month=expenses["date"].dt.to_period("M").dt.to_timestamp(),
+        category=expenses["category"].str.strip().str.casefold(),
+    )
+    totals = expenses.pivot_table(
+        index="month", columns="category", values="amount", aggfunc="sum", fill_value=0.0
+    )
+    month_totals = totals.sum(axis=1)
+    totals = totals.loc[month_totals > 0]
+    shares = totals.div(totals.sum(axis=1), axis=0)
+    shares.columns.name = None
+    return shares.sort_index(axis=1)
+
+
 @st.cache_data(show_spinner=False)
 def spending_by_category(
     frame: pd.DataFrame,

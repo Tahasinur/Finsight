@@ -1,0 +1,196 @@
+.hero {
+  background: linear-gradient(135deg, var(--brand-900), var(--brand-700));
+  color: #d1fae5;
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  min-width: 0;
+}
+
+.heroLabel {
+  font-size: 13px;
+  color: #a7f3d0;
+}
+
+.heroValue {
+  font: 800 30px/1.2 var(--font-display);
+  color: #fff;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.heroHint {
+  font-size: 12.5px;
+  margin-top: 8px;
+  color: #a7f3d0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.chart {
+  height: 260px;
+}
+
+.donutWrap {
+  position: relative;
+  height: 210px;
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.donutTotal {
+  font: 800 22px var(--font-display);
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.legendName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legendAmount {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.initial {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 14px var(--font-display);
+  background: var(--brand-100);
+  color: var(--brand-900);
+  flex: none;
+}
+
+.rowText {
+  min-width: 0;
+  flex: 1;
+}
+
+.rowName {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rowMeta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.amountIn {
+  font-weight: 700;
+  color: var(--positive);
+  font-variant-numeric: tabular-nums;
+}
+
+.amountOut {
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--subtle);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-700), var(--brand-400));
+}
+
+.goal {
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.goal:first-child {
+  border-top: 0;
+}
+
+.goalHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.goalPercent {
+  font: 800 15px var(--font-display);
+  color: var(--brand-700);
+}
+
+.stackCol {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}

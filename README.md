@@ -4,16 +4,37 @@ FinSight AI is a university AI laboratory project for personal finance workflows
 
 ## Run locally
 
-Python 3.10 or newer is required.
+Python 3.10 or newer and Node.js 20 or newer are required.
 
-This branch holds the Streamlit version of FinSight. The React + FastAPI version lives on the `FinSight_React+FastApi` branch.
+FinSight now runs as a FastAPI backend (`api/`) with a React frontend (`frontend/`: React + Vite + TypeScript, React Router, TanStack Query, Recharts, CSS modules). Business logic shared by both lives in `services/`. The Streamlit app (`app.py`, `pages/`) is kept as a fallback until the React app fully replaces it.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-streamlit run app.py
+cd frontend; npm install; cd ..
 ```
+
+Development, in two terminals:
+
+```powershell
+python -m uvicorn api.main:create_app --factory --port 8000
+```
+
+```powershell
+cd frontend; npm run dev
+```
+
+Open http://localhost:5173. Vite proxies `/api` to the API on port 8000.
+
+Single server: run `npm run build` in `frontend/`, then start uvicorn as above and open http://localhost:8000. The API serves `frontend/dist` when it exists.
+
+Configuration:
+
+- `FINSIGHT_SECRET_KEY` signs the session cookie. Without it, a random key is created once in the git-ignored `.finsight_secret` file.
+- `FINSIGHT_DB_PATH` overrides the SQLite database (default: `utils/paths.py`).
+
+The legacy Streamlit app still runs with `streamlit run app.py`.
 
 To run the automated test suite:
 
@@ -27,7 +48,7 @@ On macOS or Linux, activate the environment with `source .venv/bin/activate`.
 
 ## App pages
 
-The sidebar groups every page into sections (`app.py`, `WORKSPACE_PAGES`). Pages are also reachable by deep link: `?nav=<slug>`.
+The sidebar groups every page into sections (React: `frontend/src/nav.ts`; Streamlit: `app.py`, `WORKSPACE_PAGES`). In React each page lives at `/<slug>`; old `?nav=<slug>` links redirect there.
 
 | Section | Page | Slug | Status |
 |---|---|---|---|
@@ -50,8 +71,10 @@ The SQLite database location is set once in `utils/paths.py` (`AUTH_DB_FILENAME`
 
 ## Project layout
 
-- `services/`: Framework-free logic used by the Streamlit pages (ledger summaries, CSV mapping, advisors).
-- `app.py`: Streamlit entry point, public/authenticated routing, session invalidation on logout, and shared styling.
+- `api/`: FastAPI app factory (`api.main:create_app`), signed-cookie sessions and routers for auth, account, transactions, insights, planning and admin.
+- `services/`: Framework-free logic shared by the API and the Streamlit pages (ledger summaries, CSV mapping, advisors).
+- `frontend/`: React single-page app; `npm run dev`, `npm run build`, `npm run typecheck`.
+- `app.py`: Legacy Streamlit entry point, public/authenticated routing, session invalidation on logout, and shared styling.
 - `pages/`: Landing/auth screens, account profile, transaction management, preprocessing, dashboard, ML advisors, optimization, planning, evaluation, and integrated guidance.
 - `utils/auth.py`: SQLite user stores, PBKDF2 password hashing, brute-force rate-limiting, custom category management, rule thresholds, and user data export/cleanup.
 - `utils/data_loader.py`: SQLite transaction storage, ACID persistence, CSV normalization, smart column mapping, and legacy CSV migration.
@@ -108,7 +131,7 @@ FinSight has two roles today: `user` (a personal account) and `admin` (Admin Con
 | Support / operator | Account lookup, lockouts and password resets, without seeing financial data |
 | Household / shared account | Several people sharing one ledger and its goals, each with their own login |
 
-Adding one means widening the role constraint in `utils/auth.py` (`role IN ('user', 'admin')`), adding a matching access check, and adding its sidebar section in `app.py`.
+Adding one means widening the role constraint in `utils/auth.py` (`role IN ('user', 'admin')`), adding a matching access check in `api/deps.py`, and adding its sidebar section in `frontend/src/nav.ts`.
 
 ## Security, Accounts and privacy
 

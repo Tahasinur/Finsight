@@ -1,0 +1,117 @@
+/* FinSight teal design tokens + base element styles. Component styles live in CSS modules. */
+:root {
+  --brand-950: #052e26;
+  --brand-900: #083d33;
+  --brand-700: #0d5c4e;
+  --brand-600: #0f766e;
+  --brand-500: #14a38b;
+  --brand-400: #2dd4bf;
+  --brand-200: #a7f3d0;
+  --brand-100: #e6f7f2;
+  --brand-50: #f0fbf7;
+
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --ink-3: #475569;
+  --muted: #64748b;
+  --faint: #94a3b8;
+  --line: #e2e8f0;
+  --line-soft: #eef2f6;
+  --subtle: #f1f5f9;
+  --canvas: #f6f8f7;
+  --surface: #ffffff;
+
+  --positive: #0d5c4e;
+  --negative: #dc2626;
+  --negative-soft: #fee2e2;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --info-soft: #e0f2fe;
+  --info: #075985;
+
+  --chart-1: #0d5c4e;
+  --chart-2: #2dd4bf;
+  --chart-3: #f59e0b;
+  --chart-4: #7c3aed;
+  --chart-5: #cbd5e1;
+  --chart-spend: #f87171;
+
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Manrope", "DM Sans", system-ui, sans-serif;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 4px 16px rgb(15 23 42 / 0.04);
+  --focus: 0 0 0 3px rgb(45 212 191 / 0.45);
+
+  --sidebar-width: 256px;
+  --content-max: 1180px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--brand-700);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+table {
+  border-collapse: collapse;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

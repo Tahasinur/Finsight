@@ -34,3 +34,4 @@ data/processed/
 # React app
 frontend/node_modules/
 frontend/dist/
+frontend/*.tsbuildinfo

@@ -38,7 +38,7 @@ export function Settings() {
       setPeriod(PERIODS.includes(query.data.preferences.dashboard_period) ? query.data.preferences.dashboard_period : "This month");
       setThresholds(query.data.thresholds);
     }
-  }, [query.data]);
+  }, [query.data?.preferences, query.data?.thresholds]);
 
   const done = (text: string) => {
     setMessage(text);

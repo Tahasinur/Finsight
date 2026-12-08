@@ -133,7 +133,7 @@ function GoalRoute({ run }: { run: GoalRun }) {
                     <YAxis tickFormatter={(v) => money(v, true)} fontSize={12} width={70} tickLine={false} axisLine={false} />
                     <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(v) => monthLabel(String(v))} />
                     <ReferenceLine y={result.target_amount} stroke="var(--chart-3)" strokeDasharray="6 4" label={{ value: "Target", position: "insideTopRight", fontSize: 12 }} />
-                    <Line type="monotone" dataKey="savings" name="Cumulative savings" stroke="var(--chart-1)" strokeWidth={2.5} dot={{ r: 3 }} />
+                    <Line isAnimationActive={false} type="monotone" dataKey="savings" name="Cumulative savings" stroke="var(--chart-1)" strokeWidth={2.5} dot={{ r: 3 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

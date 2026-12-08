@@ -80,9 +80,15 @@ export function ModelPlaceholder({ title, children, status = "Model not connecte
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className={s.loading} role="status">
-      <span className={s.spinner} aria-hidden="true" />
-      {label}
+    <div className={s.loading} role="status" aria-busy="true">
+      <span className="visually-hidden">{label}</span>
+      <span className={s.skeletonTitle} aria-hidden="true" />
+      <span className={s.skeletonRow} aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+      <span className={s.skeletonBlock} aria-hidden="true" />
     </div>
   );
 }
@@ -183,7 +189,7 @@ export function DataTable<Row extends Record<string, unknown>>({ columns, rows, 
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
     <div className={`${s.tableWrap} ${scroll ? s.scrollTable : ""}`}>
-      <table className={s.table}>
+      <table className={columns.length <= 7 ? `${s.table} ${s.stackable}` : `${s.table} ${s.pinned}`}>
         {caption && <caption className="visually-hidden">{caption}</caption>}
         <thead>
           <tr>
@@ -198,7 +204,7 @@ export function DataTable<Row extends Record<string, unknown>>({ columns, rows, 
           {rows.map((row, index) => (
             <tr key={index}>
               {columns.map((column) => (
-                <td key={column.key} className={cellClass(column.format)}>
+                <td key={column.key} data-label={column.label} className={cellClass(column.format)}>
                   {column.render ? column.render(row) : formatCell(row[column.key], column.format)}
                 </td>
               ))}

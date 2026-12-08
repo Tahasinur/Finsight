@@ -10,9 +10,7 @@
 }
 
 .eyebrow {
-  font: 700 12px/1 var(--font-display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 13px/1.2 var(--font-display);
   color: var(--brand-600);
   margin-bottom: 8px;
 }
@@ -40,6 +38,7 @@
 
 .cardHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
@@ -72,14 +71,18 @@
   gap: 16px;
 }
 
+.grid > * {
+  min-width: 0;
+}
+
 .grid2 {
   composes: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
 }
 
 .grid3 {
   composes: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 }
 
 .grid4 {
@@ -87,15 +90,18 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-@media (max-width: 1100px) {
+/* Small metric grids inside a card stay side by side. */
+.card .grid2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+@media (max-width: 1200px) {
   .grid4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 760px) {
-  .grid2,
-  .grid3,
+@media (max-width: 380px) {
   .grid4 {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -114,7 +120,8 @@
 }
 
 .metricValue {
-  font: 800 24px/1.2 var(--font-display);
+  font: 800 clamp(19px, 5.4vw, 24px) / 1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
   margin-top: 6px;
   overflow-wrap: anywhere;
 }
@@ -174,18 +181,17 @@
 
 /* Model placeholder */
 .placeholder {
-  border: 1.5px dashed var(--brand-400);
-  background: linear-gradient(135deg, var(--brand-50), #fff 70%);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand-400);
+  background: var(--brand-50);
+  border-radius: var(--radius);
   padding: 18px 20px;
   margin-bottom: 24px;
 }
 
 .placeholderBadge {
   display: inline-block;
-  font: 700 11px/1 var(--font-display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 700 12px/1 var(--font-display);
   background: var(--brand-700);
   color: #fff;
   border-radius: 999px;
@@ -275,13 +281,14 @@
 /* Forms */
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
 .fieldRow {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
 }
 
 .field {
@@ -377,6 +384,12 @@
   background: var(--brand-50);
 }
 
+.rowHead {
+  text-align: left;
+  font-weight: 600;
+  padding: 9px 12px;
+}
+
 .num {
   text-align: right !important;
   font-variant-numeric: tabular-nums;
@@ -442,26 +455,52 @@
   font-size: 14px;
 }
 
+/* Placeholder blocks; they fade in late so quick loads never flash. */
 .loading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  padding: 32px 0;
+  display: grid;
+  gap: 16px;
+  padding: 4px 0;
+  opacity: 0;
+  animation: appear 0.2s ease 0.2s forwards;
 }
 
-.spinner {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2.5px solid var(--brand-100);
-  border-top-color: var(--brand-700);
-  animation: spin 0.8s linear infinite;
+.skeletonTitle,
+.skeletonRow > span,
+.skeletonBlock {
+  display: block;
+  border-radius: var(--radius);
+  background: var(--line-soft);
+  animation: pulse 1.2s ease-in-out infinite alternate;
 }
 
-@keyframes spin {
+.skeletonTitle {
+  width: min(260px, 60%);
+  height: 30px;
+}
+
+.skeletonRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.skeletonRow > span {
+  height: 96px;
+}
+
+.skeletonBlock {
+  height: 220px;
+}
+
+@keyframes appear {
   to {
-    transform: rotate(360deg);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.5;
   }
 }
 
@@ -492,6 +531,7 @@
 
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -519,4 +559,134 @@
   background: #fff;
   color: var(--brand-700);
   box-shadow: var(--shadow-sm);
+}
+
+/* ---- Phones and tablets ---- */
+@media (max-width: 900px) {
+  /* 16px stops iOS zooming into a focused field. */
+  .input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .button {
+    min-height: 42px;
+  }
+
+  .small,
+  .ghost {
+    min-width: 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: 24px;
+  }
+
+  .pageHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .button {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .metric {
+    padding: 14px;
+  }
+
+  .segmented {
+    display: flex;
+    width: 100%;
+  }
+
+  .segment {
+    flex: 1;
+    min-height: 38px;
+  }
+
+  .table th,
+  .table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .stackable .rowHead {
+    display: block;
+    padding: 0 0 4px;
+  }
+
+  /* Short tables: each row becomes a block of "label  value" lines. */
+  .stackable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .stackable,
+  .stackable tbody,
+  .stackable tr {
+    display: block;
+    width: 100%;
+  }
+
+  .stackable tr {
+    padding: 10px 12px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .stackable tr:first-child {
+    border-top: 0;
+  }
+
+  .stackable td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 3px 0;
+    border: 0;
+    text-align: right !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .stackable td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--muted);
+    font-weight: 500;
+    text-align: left;
+  }
+
+  /* Wide data tables keep their shape and scroll sideways with the first column pinned. */
+  .pinned td:first-child,
+  .pinned th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+
+  .pinned th:first-child {
+    z-index: 2;
+    background: var(--subtle);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonTitle,
+  .skeletonRow > span,
+  .skeletonBlock {
+    animation: none;
+  }
 }

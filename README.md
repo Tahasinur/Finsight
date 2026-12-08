@@ -1,6 +1,8 @@
 # FinSight AI
 
-FinSight AI is a university AI laboratory project for personal finance workflows. It includes a public landing page, local account registration and sign-in, per-account profiles and ledgers, data processing, a transaction-backed dashboard, K-Means spending profiles, supervised purchase-risk demos, a CSP budget optimizer, an IF-THEN rule engine, A* goal planning, and integrated guidance.
+FinSight AI is a university AI laboratory project for personal finance workflows. It includes local accounts, per-account ledgers, data processing, a dashboard, a Risk Score model, spending segments, description categorisation, unusual-spend flags, an affordability check, a CSP budget optimizer, an IF-THEN rule engine, A* goal planning and an admin Model Lab.
+
+**Team:** see [docs/ROADMAP.md](docs/ROADMAP.md) for status and next tasks, and [docs/CHANGELOG.md](docs/CHANGELOG.md) for what changed.
 
 ## Run locally
 
@@ -13,6 +15,20 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 cd frontend; npm install; cd ..
+```
+
+Train the models once (writes the git-ignored `artifacts/` folder; datasets are downloaded into `data/raw/`):
+
+```powershell
+python -m ml.train
+```
+
+This builds the Risk Score model, the spending segments, the description classifier and the unusual-spend settings, plus every metric the admin Model Lab shows. Without it the app still runs and says which models are not trained. If the MoneyData download is refused, save it from https://data.mendeley.com/datasets/dnxtg6n4rv in a browser as `data/raw/moneydata_open_bank_transactions.xlsx` and run `python -m ml.train categorizer`.
+
+Quickest way to run it (builds the app and serves everything from http://127.0.0.1:8000):
+
+```powershell
+.\start.ps1
 ```
 
 Development, in two terminals:
@@ -55,23 +71,24 @@ The sidebar groups every page into sections (React: `frontend/src/nav.ts`; Strea
 | Workspace | Overview | `overview` | Ledger-backed snapshot with a Month / 30 days / Year switcher (`?period=Month\|30days\|Year`) |
 | Workspace | Transactions | `transactions` | Ledger CRUD, filters, CSV import/export |
 | Workspace | Clean My Data | `data` | Preprocessing walkthrough (imputation, encoding, scaling, monthly features) |
-| Insights | Spending Profile | `spending` | Segment model not connected yet (placeholder); ledger month-by-month K-Means pattern |
-| Insights | Risk Score | `risk` | Model not connected yet (placeholder); collects card history and shows the model's input features |
-| Insights | Unusual Transactions | `unusual` | Model not connected yet (placeholder); transparent repeat-payment rule check |
-| Insights | Smart Categorization | `categorize` | Model not connected yet (placeholder); shows how the ledger is categorized |
-| Plan & decide | Should I Buy This? | `buy` | Demo purchase classifier + affordability |
+| Insights | Spending Profile | `spending` | Population segment from your card history; month-by-month K-Means pattern |
+| Insights | Risk Score | `risk` | Calibrated model of a missed card payment, with reasons |
+| Insights | Unusual Transactions | `unusual` | Isolation Forest on your own payments; repeat-payment rule check |
+| Insights | Smart Categorization | `categorize` | Text classifier suggestions; also used on CSV import |
+| Plan & decide | Should I Buy This? | `buy` | Affordability checks plus your Risk Score |
 | Plan & decide | Budget Helper | `budget` | CSP budget search |
 | Plan & decide | Money Rules | `rules` | Rule engine |
 | Plan & decide | Goals | `goals` | A* goal planner |
 | FinSight AI | FinSight AI | `ai` | Brief combining the latest tool runs |
 | Account | Settings / Profile | `settings`, `profile` | Preferences, categories, data export, account |
-| Admin | Admin Console / Model Evaluation | `admin`, `model-evaluation` | Administrators only |
+| Admin | Admin Console / Model Lab | `admin`, `model-evaluation` | Administrators only |
 
 The SQLite database location is set once in `utils/paths.py` (`AUTH_DB_FILENAME`).
 
 ## Project layout
 
-- `api/`: FastAPI app factory (`api.main:create_app`), signed-cookie sessions and routers for auth, account, transactions, insights, planning and admin.
+- `api/`: FastAPI app factory (`api.main:create_app`), server-side cookie sessions and routers for auth, account, transactions, insights, planning and admin.
+- `ml/`: Dataset loaders and training; `python -m ml.train` writes `artifacts/`.
 - `services/`: Framework-free logic shared by the API and the Streamlit pages (ledger summaries, CSV mapping, advisors).
 - `frontend/`: React single-page app; `npm run dev`, `npm run build`, `npm run typecheck`.
 - `app.py`: Legacy Streamlit entry point, public/authenticated routing, session invalidation on logout, and shared styling.
@@ -105,8 +122,9 @@ Supported base income categories are Salary, Freelance, Investment, Gift, Loan, 
 
 ## Algorithms and evaluation
 
-- Purchase risk uses Logistic Regression as the primary classifier and a StandardScaler + KNN comparison. Both models train on explicitly labeled synthetic/demo examples. Their accuracy, precision, recall, F1, and confusion matrices measure agreement with those synthetic labels.
-- Purchase verdicts are Strong Yes, Cautious Yes, Better Wait, and No.
+- Risk Score is chosen by repeated stratified cross-validation among baselines, ensembles and an MLP, then calibrated (`ml/risk.py`). Results are in the Model Lab and `docs/CHANGELOG.md`.
+- The categoriser is a TF-IDF text classifier; unusual spend uses an Isolation Forest (weak in testing).
+- "Should I Buy This?" gives Strong Yes, Cautious Yes, Better Wait or No from visible affordability checks and the Risk Score.
 - Spending analysis fits K-Means with three clusters on monthly transaction features. Profile names are ranked from the fitted cluster centroids and are relative to the user's history.
 - Budget optimization searches discrete target allocations using recursive backtracking, forward checking, MRV, and branch-and-bound.
 - Goal planning uses A* over monthly savings states with an admissible heuristic.
@@ -114,15 +132,15 @@ Supported base income categories are Salary, Freelance, Investment, Gift, Loan, 
 
 ## Limitations
 
-- Purchase predictions are educational demonstrations, not validated for real-world financial decisions or financial advice.
+- Model outputs are educational demonstrations, not validated for real-world financial decisions or financial advice.
 - The sample ledger covers four months. More history is needed for reliable behavioral clustering or silhouette evaluation.
 - Emergency reserve balances, debt payments, opening bank balances, and goal savings are not reliably identifiable from raw transactions; related page inputs must be entered by the user.
 - Monthly burn rate extrapolates the trailing seven-calendar-day average through the latest recorded transaction date.
-- Integrated Guidance combines completed module runs for the current Streamlit session. It flags outputs as stale when the transaction ledger changes.
+- Planning results are saved per account and flagged as stale when the ledger changes.
 
 ## Future work: more stakeholder roles
 
-FinSight has two roles today: `user` (a personal account) and `admin` (Admin Console and Model Evaluation). Other stakeholders are planned but not built:
+FinSight has two roles today: `user` (a personal account) and `admin` (Admin Console and Model Lab). Other stakeholders are planned but not built:
 
 | Role | What it would allow |
 |---|---|
@@ -135,8 +153,8 @@ Adding one means widening the role constraint in `utils/auth.py` (`role IN ('use
 
 ## Security, Accounts and privacy
 
-- Accounts are local to this application installation. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes (100,000 iterations).
+- Accounts are local to this application installation. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes (310,000 iterations).
 - Brute-Force Rate Limiting: 5 consecutive failed login attempts lock the account for 5 minutes, tracked in `login_attempts`. Successful logins clear failed attempts.
-- Session Isolation: Sign-out completely purges all sensitive keys from Streamlit session state and forces a clean state reload.
+- Sessions are stored server-side behind an HttpOnly cookie. Signing out ends the session; changing the password ends the other ones.
 - Data Ownership: Users can export all account data (profile, goals, preferences, transactions) as a single ZIP archive, or clear all financial records while retaining account credentials.
-- Admins see aggregate counts and global demo-model metrics, not other users' transaction details.
+- Admins see account summaries and model metrics, not other users' individual transactions.

@@ -21,7 +21,7 @@ export function MoneyRules() {
   const [inputs, setInputs] = useState({ reserve_current: 0, reserve_target: 0, debt_payment: 0 });
   useEffect(() => {
     if (query.data) setInputs((i) => ({ ...i, debt_payment: query.data.context.debt_payment }));
-  }, [query.data]);
+  }, [query.data?.context.debt_payment]);
 
   const evaluate = useMutation({
     mutationFn: () => api.post<RulesRun>("/plan/rules", inputs),

@@ -10,7 +10,7 @@ from fastapi import Depends, HTTPException, Request, Response, status
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from api.config import Settings
-from utils.auth import get_user_by_id
+from utils.auth import create_session, end_user_session, get_user_by_id, session_user_id
 from utils.data_loader import load_transactions
 
 SESSION_COOKIE = "finsight_session"
@@ -25,10 +25,10 @@ def _serializer(settings: Settings) -> URLSafeTimedSerializer:
 
 
 def start_session(response: Response, settings: Settings, user_id: str) -> None:
-    token = _serializer(settings).dumps({"uid": user_id})
+    session_token = create_session(user_id, settings.session_days, settings.db_path)
     response.set_cookie(
         SESSION_COOKIE,
-        token,
+        _serializer(settings).dumps({"sid": session_token}),
         max_age=settings.session_days * 86400,
         httponly=True,
         samesite="lax",
@@ -37,7 +37,22 @@ def start_session(response: Response, settings: Settings, user_id: str) -> None:
     )
 
 
-def end_session(response: Response) -> None:
+def read_session_token(request: Request, settings: Settings) -> str | None:
+    """The signed token from the cookie, or None if there is none or it was tampered with."""
+    cookie = request.cookies.get(SESSION_COOKIE)
+    if not cookie:
+        return None
+    try:
+        data = _serializer(settings).loads(cookie, max_age=settings.session_days * 86400)
+    except (BadSignature, SignatureExpired):
+        return None
+    return str(data.get("sid", "")) or None if isinstance(data, dict) else None
+
+
+def end_session(request: Request, response: Response, settings: Settings) -> None:
+    token = read_session_token(request, settings)
+    if token:
+        end_user_session(token, settings.db_path)
     response.delete_cookie(SESSION_COOKIE, path="/")
 
 
@@ -45,6 +60,8 @@ def end_session(response: Response) -> None:
 class Session:
     user: dict
     db_path: Path
+    token: str
+    artifacts_dir: Path
 
     @property
     def user_id(self) -> str:
@@ -59,17 +76,14 @@ class Session:
 
 
 def current_session(request: Request, settings: Settings = Depends(get_settings)) -> Session:
-    token = request.cookies.get(SESSION_COOKIE)
-    if not token:
+    if not request.cookies.get(SESSION_COOKIE):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
-    try:
-        data = _serializer(settings).loads(token, max_age=settings.session_days * 86400)
-    except (BadSignature, SignatureExpired):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your session expired. Sign in again.") from None
-    user = get_user_by_id(str(data.get("uid", "")), settings.db_path)
+    token = read_session_token(request, settings)
+    user_id = session_user_id(token, settings.db_path) if token else None
+    user = get_user_by_id(user_id, settings.db_path) if user_id else None
     if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account not found. Sign in again.")
-    return Session(user=user, db_path=settings.db_path)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your session expired. Sign in again.")
+    return Session(user=user, db_path=settings.db_path, token=token, artifacts_dir=settings.artifacts_dir)
 
 
 def admin_session(session: Session = Depends(current_session)) -> Session:

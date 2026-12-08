@@ -12,6 +12,7 @@ from utils.paths import AUTH_DB_PATH
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 SECRET_FILE = ROOT / ".finsight_secret"
+ARTIFACTS_DIR = ROOT / "artifacts"
 
 
 def _secret_key() -> str:
@@ -34,6 +35,7 @@ class Settings:
     secret_key: str
     session_days: int = 7
     secure_cookies: bool = False
+    artifacts_dir: Path = ARTIFACTS_DIR
 
 
 def load_settings() -> Settings:
@@ -42,4 +44,5 @@ def load_settings() -> Settings:
         db_path=Path(db_override) if db_override else AUTH_DB_PATH,
         secret_key=_secret_key(),
         secure_cookies=os.environ.get("FINSIGHT_SECURE_COOKIES", "").strip() == "1",
+        artifacts_dir=Path(os.environ.get("FINSIGHT_ARTIFACTS_DIR", "").strip() or ARTIFACTS_DIR),
     )

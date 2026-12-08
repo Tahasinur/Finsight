@@ -87,19 +87,21 @@ export interface ModelPrediction {
   probabilities: Record<string, number>;
 }
 
+export interface PurchaseCheck {
+  check: string;
+  status: "pass" | "warn" | "fail" | "unknown";
+  detail: string;
+}
+
 export interface PurchaseRun {
   item_name: string;
   price: number;
   balance: number;
   category?: string;
-  prediction: {
-    verdict: string;
-    confidence: number;
-    logistic_regression: ModelPrediction;
-    knn: ModelPrediction;
-    features: Record<string, number>;
-  };
+  prediction: { verdict: string };
+  checks: PurchaseCheck[];
   consumer_type: string;
+  risk: { probability: number; band: string; flagged: boolean } | null;
   goal: Goal | null;
   goal_impact: {
     extra_months: number | null;
@@ -108,10 +110,19 @@ export interface PurchaseRun {
   } | null;
   alternative: string | null;
   reasons?: string[];
-  feature_table?: { input: string; value: number }[];
-  training_rows?: number;
-  test_rows?: number;
-  stale: boolean;
+  stale?: boolean;
+}
+
+export interface RiskResult {
+  probability: number;
+  band: string;
+  flagged: boolean;
+  threshold: number;
+  base_rate: number;
+  model: string;
+  test_roc_auc: number;
+  reasons: { factor: string; effect: number }[];
+  features?: Record<string, number>;
 }
 
 export interface BudgetResult {

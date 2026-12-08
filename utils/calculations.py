@@ -3,7 +3,8 @@
 import hashlib
 
 import pandas as pd
-import streamlit as st
+
+from utils.caching import cache_data
 
 
 DISCRETIONARY_CATEGORIES = {"entertainment"}
@@ -37,7 +38,7 @@ def transaction_fingerprint(frame: pd.DataFrame) -> str:
     return hashlib.sha256(hashed_rows.to_numpy(dtype="uint64").tobytes()).hexdigest()
 
 
-@st.cache_data(show_spinner=False)
+@cache_data
 def get_financial_summary(
     frame: pd.DataFrame,
     initial_balance: float = 0.0,
@@ -60,7 +61,7 @@ def get_financial_summary(
     }
 
 
-@st.cache_data(show_spinner=False)
+@cache_data
 def monthly_cash_flow(
     frame: pd.DataFrame,
     fingerprint: str | None = None,
@@ -80,7 +81,7 @@ def monthly_cash_flow(
     return summary
 
 
-@st.cache_data(show_spinner=False)
+@cache_data
 def monthly_financial_metrics(
     frame: pd.DataFrame,
     fingerprint: str | None = None,
@@ -156,7 +157,7 @@ def monthly_category_shares(frame: pd.DataFrame) -> pd.DataFrame:
     return shares.sort_index(axis=1)
 
 
-@st.cache_data(show_spinner=False)
+@cache_data
 def spending_by_category(
     frame: pd.DataFrame,
     fingerprint: str | None = None,

@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
 from api.deps import Session, current_session
-from models.purchase_classifier import CLASS_NAMES
 from services import advisors
 from services.serialize import to_jsonable
 from utils.auth import (
@@ -75,10 +74,13 @@ def _purchase_context(session: Session, frame):
 def purchase_page(session: Session = Depends(current_session)) -> dict:
     frame = session.ledger()
     context = _purchase_context(session, frame)
+    latest = _latest(session, "purchase", transaction_fingerprint(frame))
+    saved = get_latest_analysis_run(session.user_id, "risk_score", session.db_path)
     return {
         "context": to_jsonable(context),
-        "class_names": CLASS_NAMES,
-        "latest": _latest(session, "purchase", transaction_fingerprint(frame)),
+        "risk": to_jsonable(saved["result"]) if saved else None,
+        # Results saved by the earlier demo classifier have a different shape.
+        "latest": latest if latest and "checks" in latest else None,
     }
 
 
@@ -89,6 +91,7 @@ def check_purchase(body: PurchaseBody, session: Session = Depends(current_sessio
     goal = next((g for g in context["goals"] if g["goal_id"] == body.goal_id), None) if body.goal_id else None
     if body.goal_id and goal is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "That goal is no longer open.")
+    saved = get_latest_analysis_run(session.user_id, "risk_score", session.db_path)
     try:
         run = advisors.check_purchase(
             frame,
@@ -101,6 +104,7 @@ def check_purchase(body: PurchaseBody, session: Session = Depends(current_sessio
             urgency=body.urgency,
             goal=goal,
             today=date.today(),
+            risk=saved["result"] if saved else None,
         )
     except ValueError as error:
         raise _bad(error) from None
@@ -241,7 +245,7 @@ def brief(session: Session = Depends(current_session)) -> dict:
     labels = {"purchase": "Should I Buy This?", "budget": "Budget Helper", "rules": "Money Rules", "goals": "Goals"}
     for key in MODULES:
         run = _latest(session, key, fingerprint)
-        if run is None:
+        if run is None or (key == "purchase" and "checks" not in run):
             continue
         if run["stale"]:
             stale.append(labels[key])

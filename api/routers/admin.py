@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sklearn.metrics import silhouette_score
 
 from api.deps import Session, admin_session
 from models.purchase_classifier import CLASS_NAMES, SYNTHETIC_DATASET_PATH
 from models.spending_clustering import fit_spending_clusters
-from services.advisors import purchase_models
+from models.purchase_classifier import train_purchase_models
+from services import ml_models
 from services.serialize import to_jsonable
 from utils.auth import get_admin_system_stats, get_latest_analysis_run, list_user_summaries
 from utils.calculations import transaction_fingerprint
@@ -18,7 +21,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 def _classifier_metrics() -> dict:
-    models = purchase_models()
+    models = train_purchase_models()
     return {
         "training_rows": models.training_rows,
         "test_rows": models.test_rows,
@@ -89,7 +92,9 @@ def console(session: Session = Depends(admin_session)) -> dict:
 @router.post("/copy-example")
 def copy_example(session: Session = Depends(admin_session)) -> dict:
     try:
-        save_transactions(load_transactions(DEFAULT_DATA_PATH), user_id=session.user_id, db_path=session.db_path)
+        demo = load_transactions(DEFAULT_DATA_PATH)
+        demo["transaction_id"] = [str(uuid4()) for _ in range(len(demo))]
+        save_transactions(demo, user_id=session.user_id, db_path=session.db_path)
     except (OSError, ValueError) as error:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Could not copy the example data: {error}") from None
     return {"ledger_rows": int(len(session.ledger()))}
@@ -112,6 +117,22 @@ def synthetic_csv(session: Session = Depends(admin_session)) -> Response:
         SYNTHETIC_DATASET_PATH.read_bytes(),
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="finsight_synthetic_purchase_training.csv"'},
+    )
+
+
+@router.get("/model-lab")
+def model_lab(session: Session = Depends(admin_session)) -> dict:
+    """Everything the training script measured, exactly as it wrote it."""
+    def read(*parts: str):
+        return ml_models.load_artifact(session.artifacts_dir, *parts)
+
+    return to_jsonable(
+        {
+            "risk": read("risk", "metrics.json"),
+            "clustering": read("clustering", "uci_behaviour_metrics.json"),
+            "categorizer": read("categorizer", "metrics.json"),
+            "anomaly": read("anomaly", "metrics.json"),
+        }
     )
 
 

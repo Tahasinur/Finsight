@@ -1,0 +1,340 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { api } from "../api/client";
+import { Card, DataTable, ErrorState, Loading, Metric, Notice, PageHeader, Section, ui, type Column } from "../components/ui";
+import { number, percent } from "../lib/format";
+import styles from "./Models.module.css";
+
+type Row = Record<string, unknown>;
+interface Point {
+  x: number;
+  y: number;
+}
+interface Importance {
+  feature: string;
+  importance: number;
+}
+
+interface Risk {
+  quick: boolean;
+  rows: number;
+  train_rows: number;
+  test_rows: number;
+  default_rate: number;
+  cv_folds: number;
+  cv: Row[];
+  tuning: Row[];
+  statistics: { statistic: number; p_value: number; critical_difference: number; folds: number; ranks: Row[]; note: string };
+  ablation: Row[];
+  chosen_model: string;
+  threshold: number;
+  costs: { missed_default: number; false_alarm: number };
+  cost_curve: { threshold: number; cost: number }[];
+  test: Row[];
+  final_test: Record<string, number>;
+  confusion_matrix: number[][];
+  curves: { roc: Point[]; pr: Point[]; calibration: Point[] };
+  permutation: Record<string, Importance[]>;
+  shap: { model: string; rows: number; values: Importance[] };
+}
+
+interface Clustering {
+  quick?: boolean;
+  rows: number;
+  chosen_k: Record<string, number>;
+  final_algorithm: string;
+  scores: Row[];
+  dbscan: Record<string, number | null>;
+  stability: Record<string, { ari_mean: number; ari_std: number }>;
+  profiles: Row[];
+}
+
+interface Categorizer {
+  quick: boolean;
+  chosen_model: string;
+  train_rows: number;
+  cv: Row[];
+  synthetic_test: { rows: number; accuracy: number; macro_f1: number };
+  real_test: { rows: number; accuracy: number; macro_f1: number } | null;
+  real_by_label: Row[];
+  real_by_confidence: Row[];
+}
+
+interface Anomaly {
+  quick: boolean;
+  evaluation_users: number;
+  evaluation_payments: number;
+  injected_rate: number;
+  tuning: Row[];
+  evaluation: Row[];
+  params: Record<string, number>;
+}
+
+interface Lab {
+  risk: Risk | null;
+  clustering: Clustering | null;
+  categorizer: Categorizer | null;
+  anomaly: Anomaly | null;
+}
+
+const TABS = ["Risk Score", "Segments", "Categories", "Unusual spend"] as const;
+type Tab = (typeof TABS)[number];
+
+const decimals = (key: string, label: string): Column<Row> => ({ key, label, render: (r) => (typeof r[key] === "number" ? (r[key] as number).toFixed(3) : "—") });
+const text = (key: string, label: string): Column<Row> => ({ key, label });
+
+function Curve({ title, points, x, y, diagonal }: { title: string; points: Point[]; x: string; y: string; diagonal?: boolean }) {
+  return (
+    <Card title={title} subtitle={`${y} against ${x.toLowerCase()}`}>
+      <div className={styles.chart} role="img" aria-label={`${title}: ${y} against ${x}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={points} margin={{ left: 0, right: 12, top: 8, bottom: 4 }}>
+            <CartesianGrid stroke="var(--subtle)" />
+            <XAxis type="number" dataKey="x" domain={[0, 1]} tickFormatter={(v) => Number(v).toFixed(1)} fontSize={12} />
+            <YAxis type="number" domain={[0, 1]} fontSize={12} width={36} />
+            <Tooltip formatter={(v) => [Number(v).toFixed(3), y]} labelFormatter={(v) => `${x} ${Number(v).toFixed(3)}`} />
+            {diagonal && <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--faint)" strokeDasharray="5 4" />}
+            <Line isAnimationActive={false} dataKey="y" stroke="var(--chart-1)" strokeWidth={2} dot={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
+  );
+}
+
+function Bars({ title, subtitle, values }: { title: string; subtitle?: string; values: Importance[] }) {
+  return (
+    <Card title={title} subtitle={subtitle}>
+      <div style={{ height: 28 * values.length + 40 }} role="img" aria-label={title}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={values} layout="vertical" margin={{ left: 0, right: 12 }}>
+            <XAxis type="number" fontSize={11} />
+            <YAxis type="category" dataKey="feature" width={140} fontSize={11} interval={0} tickLine={false} />
+            <Tooltip formatter={(v) => Number(v).toFixed(4)} />
+            <Bar isAnimationActive={false} dataKey="importance" fill="var(--chart-1)" radius={[0, 4, 4, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
+  );
+}
+
+function RiskTab({ risk }: { risk: Risk }) {
+  const [model, setModel] = useState("Final (calibrated)");
+  const test = risk.final_test;
+  const [[tn, fp], [fn, tp]] = risk.confusion_matrix;
+  return (
+    <>
+      <p className={ui.muted} style={{ marginBottom: 12 }}>
+        {risk.rows.toLocaleString()} card holders ({percent(risk.default_rate)} defaulted). {risk.train_rows.toLocaleString()} for training, {risk.test_rows.toLocaleString()} locked away and scored once. Chosen by cross-validation: <b>{risk.chosen_model}</b>, then isotonic calibration.
+      </p>
+      <div className={ui.grid4}>
+        <Metric label="ROC-AUC" value={number(test.roc_auc, 3)} />
+        <Metric label="PR-AUC" value={number(test.pr_auc, 3)} />
+        <Metric label="Brier score" value={number(test.brier, 3)} hint="Lower is better" />
+        <Metric label="F1 at the warning line" value={number(test.f1, 3)} />
+        <Metric label="Recall" value={percent(test.recall)} hint="Defaulters caught" />
+        <Metric label="Precision" value={percent(test.precision)} hint="Warnings that were right" />
+        <Metric label="Balanced accuracy" value={percent(test.balanced_accuracy)} />
+        <Metric label="Accuracy" value={percent(test.accuracy)} />
+      </div>
+
+      <Section title="Fair contest: cross-validation on training data">
+        <DataTable
+          scroll
+          rows={[...risk.cv].sort((a, b) => Number(b.roc_auc_mean) - Number(a.roc_auc_mean))}
+          columns={[text("model", "Model"), text("family", "Family"), decimals("roc_auc_mean", "ROC-AUC mean"), decimals("roc_auc_std", "± std"), decimals("pr_auc_mean", "PR-AUC mean"), decimals("brier_mean", "Brier")]}
+        />
+        <p className={ui.tableNote}>{risk.cv_folds} folds (repeated stratified K-fold).</p>
+      </Section>
+
+      <Section title="Every model on the locked test split">
+        <DataTable
+          scroll
+          rows={risk.test}
+          columns={[text("model", "Model"), decimals("roc_auc", "ROC-AUC"), decimals("pr_auc", "PR-AUC"), decimals("brier", "Brier"), decimals("accuracy", "Accuracy"), decimals("balanced_accuracy", "Balanced acc."), decimals("precision", "Precision"), decimals("recall", "Recall"), decimals("f1", "F1")]}
+        />
+        <p className={ui.tableNote}>Threshold 0.5 here. Reported once at the end; nothing was chosen using these numbers.</p>
+      </Section>
+
+      <div className={ui.grid3} style={{ marginTop: 28 }}>
+        <Curve title="ROC curve" points={risk.curves.roc} x="False positive rate" y="True positive rate" diagonal />
+        <Curve title="Precision-recall" points={risk.curves.pr} x="Recall" y="Precision" />
+        <Curve title="Calibration" points={risk.curves.calibration} x="Predicted" y="Observed" diagonal />
+      </div>
+
+      <div className={ui.grid2} style={{ marginTop: 16 }}>
+        <Card title="Confusion matrix at the warning line" subtitle={`Threshold ${risk.threshold.toFixed(2)}: a missed default costs ${risk.costs.missed_default}×, a false alarm ${risk.costs.false_alarm}×.`}>
+          <DataTable
+            rows={[
+              { actual: "Paid", ok: tn, flagged: fp },
+              { actual: "Defaulted", ok: fn, flagged: tp },
+            ]}
+            columns={[
+              { key: "actual", label: "Actually" },
+              { key: "ok", label: "Not warned", format: "number" },
+              { key: "flagged", label: "Warned", format: "number" },
+            ]}
+          />
+        </Card>
+        <Card title="Cost by threshold" subtitle="Out-of-fold predictions on training data">
+          <div className={styles.chart} role="img" aria-label="Expected cost per person at each threshold">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={risk.cost_curve} margin={{ left: 0, right: 12, top: 8 }}>
+                <CartesianGrid stroke="var(--subtle)" />
+                <XAxis type="number" dataKey="threshold" domain={[0, 1]} fontSize={12} />
+                <YAxis fontSize={12} width={36} />
+                <Tooltip formatter={(v) => [Number(v).toFixed(3), "Cost"]} />
+                <ReferenceLine x={risk.threshold} stroke="var(--chart-3)" strokeDasharray="5 4" />
+                <Line isAnimationActive={false} dataKey="cost" stroke="var(--chart-1)" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      <Section title="Tuning">
+        <DataTable rows={risk.tuning} columns={[text("model", "Model"), text("method", "Search"), { key: "trials", label: "Trials", format: "number" }, decimals("cv_roc_auc", "Best CV ROC-AUC"), { key: "params", label: "Best settings", render: (r) => Object.entries(r.params as Record<string, unknown>).map(([k, v]) => `${k.replace("model__", "")}=${typeof v === "number" ? Number(v.toPrecision(3)) : v}`).join(", ") }]} />
+      </Section>
+
+      <Section title="Statistical tests">
+        <p className={ui.muted} style={{ marginBottom: 12 }}>
+          Friedman χ² = {risk.statistics.statistic.toFixed(1)}, p = {risk.statistics.p_value < 0.001 ? "< 0.001" : risk.statistics.p_value.toFixed(3)}. Nemenyi critical difference {risk.statistics.critical_difference.toFixed(2)} mean ranks over {risk.statistics.folds} folds. {risk.statistics.note}
+        </p>
+        <DataTable scroll rows={risk.statistics.ranks} columns={[text("model", "Model"), { key: "mean_rank", label: "Mean rank", format: "decimal" }, { key: "differs_from_best", label: "Clearly worse than the best" }]} />
+      </Section>
+
+      <Section title="Ablation: do cluster features help?">
+        <DataTable rows={risk.ablation} columns={[text("features", "Extra features"), text("model", "Model"), decimals("roc_auc_mean", "CV ROC-AUC"), decimals("roc_auc_std", "± std")]} />
+      </Section>
+
+      <Section title="Explanations">
+        <div className={ui.actions} style={{ marginBottom: 12 }}>
+          <label>
+            <span className="visually-hidden">Model for permutation importance</span>
+            <select className={ui.input} value={model} onChange={(e) => setModel(e.target.value)}>
+              {Object.keys(risk.permutation).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className={ui.grid2}>
+          <Bars title="Permutation importance" subtitle="Drop in test ROC-AUC when a feature is shuffled" values={risk.permutation[model] ?? []} />
+          <Bars title="SHAP" subtitle={`Mean |SHAP value|, ${risk.shap.model}, ${risk.shap.rows.toLocaleString()} test rows`} values={risk.shap.values} />
+        </div>
+      </Section>
+    </>
+  );
+}
+
+function SegmentsTab({ data }: { data: Clustering }) {
+  return (
+    <>
+      <p className={ui.muted} style={{ marginBottom: 12 }}>
+        {data.rows.toLocaleString()} training card holders, clustered on repayment behaviour. Final model: <b>{data.final_algorithm}</b> with {data.chosen_k[data.final_algorithm]} segments.
+      </p>
+      <Section title="Four algorithms, three validity indices">
+        <DataTable scroll rows={data.scores} columns={[text("algorithm", "Algorithm"), { key: "k", label: "k", format: "number" }, decimals("silhouette", "Silhouette ↑"), { key: "calinski_harabasz", label: "Calinski-Harabasz ↑", format: "number" }, decimals("davies_bouldin", "Davies-Bouldin ↓")]} />
+        <p className={ui.tableNote}>
+          DBSCAN: {data.dbscan.n_clusters} clusters, {percent(data.dbscan.noise_share as number)} noise. Stability (adjusted Rand index):{" "}
+          {Object.entries(data.stability).map(([name, s]) => `${name} ${s.ari_mean.toFixed(2)}`).join(", ")}.
+        </p>
+      </Section>
+      <Section title="Segment profiles">
+        <DataTable rows={data.profiles} columns={[text("name", "Segment"), { key: "size", label: "People", format: "number" }, { key: "utilization_mean", label: "Limit used", format: "percent" }, { key: "payment_ratio", label: "Paid back", format: "percent" }, { key: "late_payment_count", label: "Late months", format: "number" }, { key: "outcome_rate", label: "Defaulted", format: "percent" }]} />
+      </Section>
+    </>
+  );
+}
+
+function CategoriesTab({ data }: { data: Categorizer }) {
+  return (
+    <>
+      <p className={ui.muted} style={{ marginBottom: 12 }}>
+        TF-IDF on words and characters. Trained on {data.train_rows.toLocaleString()} synthetic descriptions; no merchant is on both sides of a split. Chosen: <b>{data.chosen_model}</b>.
+      </p>
+      <div className={ui.grid4}>
+        <Metric label="Unseen merchants, accuracy" value={percent(data.synthetic_test.accuracy)} hint={`${data.synthetic_test.rows.toLocaleString()} synthetic rows`} />
+        <Metric label="Unseen merchants, macro F1" value={number(data.synthetic_test.macro_f1, 3)} />
+        <Metric label="Real ledger, accuracy" value={data.real_test ? percent(data.real_test.accuracy) : "Not run"} />
+        <Metric label="Real ledger, macro F1" value={data.real_test ? number(data.real_test.macro_f1, 3) : "Not run"} />
+      </div>
+      {!data.real_test && (
+        <div style={{ marginTop: 12 }}>
+          <Notice kind="warning">
+            The real-ledger check needs <code>data/raw/moneydata_open_bank_transactions.xlsx</code>. Download it in a browser from data.mendeley.com/datasets/dnxtg6n4rv, then run <code>python -m ml.train categorizer</code>.
+          </Notice>
+        </div>
+      )}
+      <Section title="Model comparison (grouped cross-validation)">
+        <DataTable rows={data.cv} columns={[text("model", "Model"), decimals("accuracy_mean", "Accuracy"), decimals("accuracy_std", "± std"), decimals("macro_f1_mean", "Macro F1")]} />
+      </Section>
+      {data.real_test && (
+        <>
+          <Section title="Real ledger by category">
+            <DataTable rows={data.real_by_label} columns={[text("category", "Category"), decimals("precision", "Precision"), decimals("recall", "Recall"), decimals("f1", "F1"), { key: "rows", label: "Rows", format: "number" }]} />
+          </Section>
+          <Section title="Does confidence mean something?">
+            <DataTable rows={data.real_by_confidence} columns={[{ key: "min_confidence", label: "Confidence at least", format: "percent" }, { key: "share", label: "Share of rows", format: "percent" }, { key: "accuracy", label: "Accuracy", format: "percent" }]} />
+          </Section>
+        </>
+      )}
+    </>
+  );
+}
+
+function AnomalyTab({ data }: { data: Anomaly }) {
+  return (
+    <>
+      <p className={ui.muted} style={{ marginBottom: 12 }}>
+        Tested on {data.evaluation_users.toLocaleString()} simulated card holders ({data.evaluation_payments.toLocaleString()} payments) with another person's purchases mixed in ({percent(data.injected_rate)} of rows).
+      </p>
+      <Section title="Isolation Forest against a simple rule">
+        <DataTable rows={data.evaluation} columns={[text("method", "Method"), decimals("roc_auc", "ROC-AUC"), decimals("pr_auc", "PR-AUC"), decimals("precision", "Precision"), decimals("recall", "Recall"), { key: "flag_rate", label: "Share flagged", format: "percent" }]} />
+        <p className={ui.tableNote}>These are injected anomalies in synthetic data. They describe how the method behaves, not how well it finds real fraud.</p>
+      </Section>
+      <Section title="Settings tried on separate tuning users">
+        <DataTable rows={data.tuning} columns={[{ key: "n_estimators", label: "Trees", format: "number" }, { key: "max_samples", label: "Samples per tree", format: "number" }, decimals("roc_auc", "ROC-AUC"), decimals("pr_auc", "PR-AUC")]} />
+      </Section>
+    </>
+  );
+}
+
+export function ModelLab() {
+  const [tab, setTab] = useState<Tab>("Risk Score");
+  const query = useQuery({ queryKey: ["model-lab"], queryFn: () => api.get<Lab>("/admin/model-lab") });
+  const header = <PageHeader title="Model Lab" caption="How every model was built and scored, straight from the training script's output." />;
+  if (query.isPending) return <>{header}<Loading /></>;
+  if (query.isError) return <>{header}<ErrorState error={query.error} /></>;
+  const lab = query.data;
+
+  const missing = (
+    <Notice kind="warning">
+      Not trained yet. Run <code>python -m ml.train</code> and reload.
+    </Notice>
+  );
+  const views: Record<Tab, [{ quick?: boolean } | null, () => ReactNode]> = {
+    "Risk Score": [lab.risk, () => <RiskTab risk={lab.risk!} />],
+    Segments: [lab.clustering, () => <SegmentsTab data={lab.clustering!} />],
+    Categories: [lab.categorizer, () => <CategoriesTab data={lab.categorizer!} />],
+    "Unusual spend": [lab.anomaly, () => <AnomalyTab data={lab.anomaly!} />],
+  };
+  const [data, view] = views[tab];
+
+  return (
+    <>
+      {header}
+      <div className={styles.tabs} role="group" aria-label="Model">
+        {TABS.map((name) => (
+          <button key={name} type="button" aria-pressed={tab === name} className={tab === name ? styles.tabActive : styles.tab} onClick={() => setTab(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {data?.quick && <Notice kind="warning">These files come from a quick smoke run; the numbers are not meaningful.</Notice>}
+      {data ? view() : missing}
+    </>
+  );
+}

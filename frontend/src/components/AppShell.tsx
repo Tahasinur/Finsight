@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
@@ -6,6 +6,8 @@ import type { Overview, User } from "../api/types";
 import { useSignOut } from "../auth";
 import { initials } from "../lib/format";
 import { sections } from "../nav";
+import { prefetchPage, preloadPages } from "../routes";
+import { useAvatarVersion } from "../lib/avatar";
 import styles from "./AppShell.module.css";
 import { Icon } from "./Icon";
 
@@ -31,7 +33,28 @@ export function AppShell({ user }: { user: User }) {
     select: (data) => data.insight,
   });
 
-  useEffect(() => setOpen(false), [location.pathname]);
+  const client = useQueryClient();
+  const avatarVersion = useAvatarVersion();
+  const isAdmin = user.role === "admin";
+
+  useEffect(() => {
+    setOpen(false);
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  useEffect(() => preloadPages(sections(isAdmin).flatMap((section) => section.pages.map((page) => page.slug))), [isAdmin]);
+
+  // While the phone / tablet drawer is open: Escape closes it and the page behind stays still.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   const handleSignOut = () => signOut.mutate(undefined, { onSuccess: () => navigate("/login", { replace: true }) });
 
@@ -48,13 +71,21 @@ export function AppShell({ user }: { user: User }) {
       <aside className={`${styles.sidebar} ${open ? styles.sidebarOpen : ""}`} aria-label="Main navigation">
         <Brand />
         <nav className={styles.nav}>
-          {sections(user.role === "admin").map((section) => (
+          {sections(isAdmin).map((section) => (
             <div key={section.title} role="group" aria-label={section.title}>
               <div className={styles.sectionTitle}>{section.title}</div>
               {section.pages.map((page) => (
-                <NavLink key={page.slug} to={`/${page.slug}`} className={({ isActive }) => (isActive ? styles.active : styles.link)}>
+                <NavLink
+                  key={page.slug}
+                  to={`/${page.slug}`}
+                  title={page.label}
+                  className={({ isActive }) => (isActive ? styles.active : styles.link)}
+                  onPointerEnter={() => prefetchPage(client, page.slug)}
+                  onFocus={() => prefetchPage(client, page.slug)}
+                  onClick={() => setOpen(false)}
+                >
                   <Icon name={page.icon} />
-                  {page.label}
+                  <span className={styles.linkText}>{page.label}</span>
                   {page.placeholder && <span className={styles.dot} title="Model not connected yet" aria-label="Model not connected yet" />}
                 </NavLink>
               ))}
@@ -70,7 +101,7 @@ export function AppShell({ user }: { user: User }) {
         )}
 
         <div className={styles.userCard}>
-          <div className={styles.avatar}>{user.has_avatar ? <img src={`/api/profile/avatar?v=${user.user_id}`} alt="" /> : initials(user.display_name)}</div>
+          <div className={styles.avatar}>{user.has_avatar ? <img src={`/api/profile/avatar?v=${user.user_id}-${avatarVersion}`} alt="" /> : initials(user.display_name)}</div>
           <div className={styles.userText}>
             <div className={styles.userName}>{user.display_name}</div>
             <div className={styles.userRole}>{user.role}</div>

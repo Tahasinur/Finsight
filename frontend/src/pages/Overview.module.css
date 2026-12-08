@@ -1,5 +1,5 @@
 .hero {
-  background: linear-gradient(135deg, var(--brand-900), var(--brand-700));
+  background: var(--brand-900);
   color: #d1fae5;
   border-radius: var(--radius-lg);
   padding: 20px 22px;
@@ -12,7 +12,8 @@
 }
 
 .heroValue {
-  font: 800 30px/1.2 var(--font-display);
+  font: 800 clamp(22px, 6vw, 30px) / 1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
   color: #fff;
   margin-top: 6px;
   overflow-wrap: anywhere;
@@ -100,6 +101,7 @@
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .row {
@@ -166,7 +168,7 @@
 .fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand-700), var(--brand-400));
+  background: var(--brand-700);
 }
 
 .goal {
@@ -184,13 +186,34 @@
   gap: 12px;
 }
 
+.goalHead > div {
+  min-width: 0;
+}
+
 .goalPercent {
+  flex: none;
   font: 800 15px var(--font-display);
   color: var(--brand-700);
 }
 
 .stackCol {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
+}
+
+@media (max-width: 640px) {
+  .hero {
+    grid-column: 1 / -1;
+    padding: 16px;
+  }
+
+  .chart {
+    height: 220px;
+  }
+
+  .legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

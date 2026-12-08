@@ -1,11 +1,12 @@
 .wrap {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
 }
 
 .hero {
-  background: radial-gradient(circle at 20% 10%, #12735f 0, transparent 45%), linear-gradient(160deg, var(--brand-950), var(--brand-900) 55%, var(--brand-700));
+  background: var(--brand-950);
   color: #d1fae5;
   padding: 56px 64px;
   display: flex;
@@ -57,7 +58,6 @@
 
 .steps {
   display: grid;
-  gap: 12px;
   max-width: 420px;
   margin: 0;
   padding: 0;
@@ -68,10 +68,8 @@
   display: flex;
   gap: 12px;
   align-items: baseline;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.1);
+  padding: 10px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
 }
 
 .stepNumber {
@@ -117,8 +115,27 @@
     grid-template-columns: 1fr;
   }
 
+  .wrap {
+    grid-template-rows: auto 1fr;
+  }
+
   .hero {
-    padding: 32px 24px;
+    padding: 24px;
+    gap: 16px;
+  }
+
+  .lead {
+    display: none;
+  }
+
+  .headline {
+    max-width: none;
+    font-size: 26px;
+  }
+
+  .panel {
+    align-items: start;
+    padding: 28px 20px;
   }
 
   .steps {

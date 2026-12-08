@@ -18,7 +18,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-import streamlit as st
+from utils.caching import cache_resource
 
 from models.purchase_features import (
 	CATEGORY_IMPACT_WEIGHTS,
@@ -157,7 +157,7 @@ def load_or_create_synthetic_dataset(
 	return features, labels
 
 
-@st.cache_resource(show_spinner="Training synthetic demo classifiers...")
+@cache_resource("Training synthetic demo classifiers...")
 def train_purchase_models(
 	sample_count: int = SYNTHETIC_SAMPLE_COUNT,
 	random_seed: int = 42,

@@ -27,6 +27,7 @@ Thumbs.db
 # Downloaded and derived datasets (rebuilt by `python -m ml.data`)
 data/raw/
 data/processed/
+artifacts/
 
 # Local API session-signing key (api/config.py)
 .finsight_secret

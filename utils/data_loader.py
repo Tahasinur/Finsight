@@ -397,7 +397,16 @@ def import_transactions(
     target_user, target_db, csv_path = _resolve_target(path, user_id, db_path)
     uploaded = uploaded.drop(columns=["transaction_id"], errors="ignore")
     uploaded["transaction_id"] = [str(uuid4()) for _ in range(len(uploaded))]
-    normalized = normalize_transactions(uploaded)
+    custom = None
+    if target_user and target_db is not None:
+        from utils.auth import get_user_categories
+
+        known = get_user_categories(target_user, target_db)
+        custom = {
+            kind: [name for name in names if name not in CATEGORIES_BY_TYPE[kind]]
+            for kind, names in known.items()
+        }
+    normalized = normalize_transactions(uploaded, custom_categories=custom)
 
     if target_db is not None:
         from utils.auth import _connect, initialize_auth_store

@@ -8,7 +8,7 @@ from sklearn.cluster import KMeans
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import MinMaxScaler
-import streamlit as st
+from utils.caching import cache_data
 
 from models.preprocessing import preprocess_transactions
 
@@ -43,7 +43,7 @@ class SpendingClusteringResult:
 	profile_order: list[str]
 
 
-@st.cache_data(show_spinner=False)
+@cache_data
 def fit_spending_clusters(
 	frame: pd.DataFrame,
 	fingerprint: str | None = None,

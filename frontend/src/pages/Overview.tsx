@@ -104,8 +104,8 @@ export function Overview() {
                     <YAxis tickFormatter={(v) => money(v, true)} tickLine={false} axisLine={false} fontSize={12} width={72} />
                     <Tooltip formatter={(v) => money(Number(v))} />
                     <Legend verticalAlign="top" height={28} iconType="circle" />
-                    <Bar dataKey="income" name="Income" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="spending" name="Spending" fill="var(--chart-spend)" radius={[4, 4, 0, 0]} />
+                    <Bar isAnimationActive={false} dataKey="income" name="Income" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                    <Bar isAnimationActive={false} dataKey="spending" name="Spending" fill="var(--chart-spend)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 ) : (
                   <AreaChart data={data.cash_flow.points} margin={{ left: 8, right: 8, top: 8 }}>
@@ -120,8 +120,8 @@ export function Overview() {
                     <YAxis tickFormatter={(v) => money(v, true)} tickLine={false} axisLine={false} fontSize={12} width={72} />
                     <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(v) => parseDay(String(v)).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} />
                     <Legend verticalAlign="top" height={28} iconType="circle" />
-                    <Area type="monotone" dataKey="income" name="Income (running total)" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#incomeFill)" />
-                    <Area type="monotone" dataKey="spending" name="Spending (running total)" stroke="var(--chart-spend)" strokeWidth={2} strokeDasharray="5 4" fill="transparent" />
+                    <Area isAnimationActive={false} type="monotone" dataKey="income" name="Income (running total)" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#incomeFill)" />
+                    <Area isAnimationActive={false} type="monotone" dataKey="spending" name="Spending (running total)" stroke="var(--chart-spend)" strokeWidth={2} strokeDasharray="5 4" fill="transparent" />
                   </AreaChart>
                 )}
               </ResponsiveContainer>
@@ -167,7 +167,7 @@ export function Overview() {
                 <div className={styles.donutWrap}>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={data.spending} dataKey="amount" nameKey="category" innerRadius="68%" outerRadius="95%" paddingAngle={1.5} stroke="none">
+                      <Pie isAnimationActive={false} data={data.spending} dataKey="amount" nameKey="category" innerRadius="68%" outerRadius="95%" paddingAngle={1.5} stroke="none">
                         {data.spending.map((item, index) => (
                           <Cell key={item.category} fill={DONUT[index % DONUT.length]} />
                         ))}

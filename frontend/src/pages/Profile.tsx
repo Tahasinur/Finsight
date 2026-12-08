@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText } from "../api/client";
 import type { User } from "../api/types";
-import { ME_KEY } from "../auth";
 import { Icon } from "../components/Icon";
 import { Card, ErrorState, Field, Loading, Notice, NumberField, PageHeader, Section, ui } from "../components/ui";
+import { useAvatarVersion, useBumpAvatar } from "../lib/avatar";
 import { initials } from "../lib/format";
 
 interface ProfileData {
@@ -19,7 +19,8 @@ export function Profile() {
   const [name, setName] = useState("");
   const [balance, setBalance] = useState(0);
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
-  const [avatarVersion, setAvatarVersion] = useState(0);
+  const avatarVersion = useAvatarVersion();
+  const bumpAvatar = useBumpAvatar();
   const [message, setMessage] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -33,9 +34,8 @@ export function Profile() {
   const refresh = (text: string) => {
     setMessage(text);
     setLocalError(null);
-    client.invalidateQueries({ queryKey: ["profile"] });
-    client.invalidateQueries({ queryKey: ME_KEY });
-    client.invalidateQueries({ queryKey: ["overview"] });
+    // The starting balance also feeds the purchase check, so refresh everything.
+    client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "avatar-version" });
   };
   const saveName = useMutation({ mutationFn: () => api.patch<User>("/profile", { display_name: name }), onSuccess: () => refresh("Profile saved.") });
   const saveBalance = useMutation({ mutationFn: () => api.put("/profile/starting-balance", { initial_balance: balance }), onSuccess: () => refresh("Starting balance saved.") });
@@ -46,7 +46,7 @@ export function Profile() {
       return api.post<User>("/profile/avatar", form);
     },
     onSuccess: () => {
-      setAvatarVersion((v) => v + 1);
+      bumpAvatar();
       refresh("Profile picture updated.");
     },
   });

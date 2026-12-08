@@ -1,0 +1,163 @@
+/* Shared by the model result views. Colours come from the existing tokens and notice palette. */
+
+.verdict {
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  overflow-wrap: anywhere;
+}
+
+.verdictLabel {
+  font: 700 14px var(--font-display);
+}
+
+.verdictValue {
+  font: 800 clamp(28px, 8vw, 40px) / 1.15 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0;
+}
+
+.good {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.caution {
+  background: var(--warning-soft);
+  color: #92400e;
+}
+
+.warn {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.bad {
+  background: var(--negative-soft);
+  color: #991b1b;
+}
+
+.factors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.factor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 110px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+
+.factor:first-child {
+  border-top: 0;
+}
+
+.track {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--subtle);
+  overflow: hidden;
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+}
+
+.up {
+  background: var(--chart-spend);
+}
+
+.down {
+  background: var(--brand-700);
+}
+
+.effect {
+  text-align: right;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.check:first-child {
+  border-top: 0;
+}
+
+.chart {
+  height: 300px;
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+
+.tab,
+.tabActive {
+  border: 0;
+  background: transparent;
+  padding: 10px 14px;
+  min-height: 42px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink-3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.tabActive {
+  color: var(--brand-700);
+  border-bottom-color: var(--brand-700);
+}
+
+@media (max-width: 560px) {
+  .factor {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+
+  .check {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .check > :first-child {
+    justify-self: start;
+  }
+
+  .chart {
+    height: 240px;
+  }
+}

@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date
 
 import pandas as pd
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from api.deps import Session, current_session
@@ -18,7 +18,6 @@ from models.spending_clustering import fit_spending_clusters
 from services.ledger import (
     PERIOD_FROM_PREFERENCE,
     PERIODS,
-    STATUS_OPTIONS,
     categorization_summary,
     overview,
     repeat_cost_spikes,
@@ -26,12 +25,16 @@ from services.ledger import (
     risk_features,
     risk_prefill,
 )
+from services import ml_models
+from services.ml_models import STATUS_OPTIONS
 from services.serialize import to_jsonable
-from utils.auth import get_user_goals, get_user_preferences
+from utils.auth import get_latest_analysis_run, get_user_categories, get_user_goals, get_user_preferences, save_analysis_run
 from utils.calculations import monthly_cash_flow, transaction_fingerprint
 
 router = APIRouter(tags=["insights"])
 TABLE_ROW_LIMIT = 200
+RISK_MODULE = "risk_score"
+SUGGEST_MIN_CONFIDENCE = 0.6
 
 
 @router.get("/overview")
@@ -85,7 +88,10 @@ def data_cleaning(session: Session = Depends(current_session)) -> dict:
 @router.get("/insights/spending")
 def spending_profile(session: Session = Depends(current_session)) -> dict:
     frame = session.ledger()
-    base = {"model_connected": False, "segment": None}
+    saved = get_latest_analysis_run(session.user_id, RISK_MODULE, session.db_path)
+    segment = ml_models.assign_segment(session.artifacts_dir, **saved["inputs"]) if saved else None
+    connected = ml_models.load_artifact(session.artifacts_dir, "clustering", "uci_behaviour_segments.joblib") is not None
+    base = {"model_connected": connected, "segment": to_jsonable(segment)}
     if frame.empty:
         return {**base, "status": "empty"}
     try:
@@ -119,19 +125,36 @@ def risk_form(session: Session = Depends(current_session)) -> dict:
         cash_flow = monthly_cash_flow(frame, fingerprint=transaction_fingerprint(frame))
         if not cash_flow.empty:
             expenses = cash_flow.set_index(cash_flow["month"].dt.to_period("M"))["expense"]
-    return {"model_connected": False, "status_options": STATUS_OPTIONS, "history": risk_prefill(expenses, date.today())}
+    saved = get_latest_analysis_run(session.user_id, RISK_MODULE, session.db_path)
+    inputs = saved["inputs"] if saved else {}
+    return {
+        "model_connected": ml_models.load_artifact(session.artifacts_dir, "risk", "model.joblib") is not None,
+        "status_options": STATUS_OPTIONS,
+        "education_options": list(ml_models.EDUCATION_OPTIONS),
+        "credit_limit": inputs.get("credit_limit", 5000),
+        "age": inputs.get("age", 24),
+        "education": inputs.get("education", "University"),
+        "history": inputs.get("history") or risk_prefill(expenses, date.today()),
+        "latest": to_jsonable(saved["result"]) if saved else None,
+    }
 
 
 class RiskMonth(BaseModel):
-    month: str
-    bill: float = Field(ge=0)
-    paid: float = Field(ge=0)
-    status: str
+    month: str = Field(max_length=20)
+    bill: float = Field(ge=0, le=1e12)
+    paid: float = Field(ge=0, le=1e12)
+    status: str = Field(max_length=20)
 
 
 class RiskBody(BaseModel):
-    credit_limit: float = Field(gt=0)
+    credit_limit: float = Field(gt=0, le=1e12)
     history: list[RiskMonth] = Field(min_length=1, max_length=12)
+
+
+class ScoreBody(RiskBody):
+    age: int = Field(ge=18, le=100)
+    education: str
+    history: list[RiskMonth] = Field(min_length=6, max_length=6)
 
 
 @router.post("/insights/risk/features")
@@ -142,15 +165,32 @@ def risk_inputs(body: RiskBody, session: Session = Depends(current_session)) -> 
         [m.paid for m in body.history],
         [m.status for m in body.history],
     )
-    return {"model_connected": False, "score": None, "features": features}
+    return {"features": features}
+
+
+@router.post("/insights/risk/score")
+def risk_score(body: ScoreBody, session: Session = Depends(current_session)) -> dict:
+    if body.education not in ml_models.EDUCATION_OPTIONS:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose one of the listed education levels.")
+    if any(m.status not in STATUS_OPTIONS for m in body.history):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Choose one of the listed repayment statuses.")
+    inputs = body.model_dump()
+    result = ml_models.score_risk(session.artifacts_dir, **inputs)
+    if result is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The risk model is not trained yet. Run: python -m ml.train")
+    result["features"] = risk_features(body.credit_limit, [m.bill for m in body.history], [m.paid for m in body.history], [m.status for m in body.history])
+    save_analysis_run(session.user_id, RISK_MODULE, "", {"inputs": inputs, "result": result}, session.db_path)
+    return to_jsonable(result)
 
 
 @router.get("/insights/unusual")
 def unusual(multiplier: float = Query(1.5, ge=1.1, le=5.0), session: Session = Depends(current_session)) -> dict:
     frame = session.ledger()
     flagged = repeat_cost_spikes(frame, multiplier) if not frame.empty else pd.DataFrame()
+    model = ml_models.flag_unusual(session.artifacts_dir, frame)
     return {
-        "model_connected": False,
+        "model_connected": model is not None,
+        "model": to_jsonable(model),
         "multiplier": multiplier,
         "expense_count": int((frame["type"] == "expense").sum()) if not frame.empty else 0,
         "repeat_descriptions": repeat_payment_count(frame) if not frame.empty else 0,
@@ -160,13 +200,45 @@ def unusual(multiplier: float = Query(1.5, ge=1.1, le=5.0), session: Session = D
 
 @router.get("/insights/categorization")
 def categorization(session: Session = Depends(current_session)) -> dict:
-    return {"model_connected": False, **to_jsonable(categorization_summary(session.ledger()))}
+    frame = session.ledger()
+    summary = categorization_summary(frame)
+    suggestions: list[dict] = []
+    connected = ml_models.load_artifact(session.artifacts_dir, "categorizer", "model.joblib") is not None
+    if connected and not frame.empty:
+        described = frame.loc[frame["description"].fillna("").astype(str).str.strip() != ""].sort_values("date", ascending=False)
+        predictions = ml_models.suggest_categories(session.artifacts_dir, described["description"].tolist(), described["type"].tolist())
+        allowed = get_user_categories(session.user_id, session.db_path)
+        for (_, row), (label, confidence) in zip(described.iterrows(), predictions):
+            usable = ml_models.usable_category(label, row["type"], allowed)
+            suggested = usable or label
+            if confidence >= SUGGEST_MIN_CONFIDENCE and suggested != row["category"]:
+                suggestions.append(
+                    {
+                        "transaction_id": row["transaction_id"],
+                        "date": row["date"],
+                        "description": row["description"],
+                        "type": row["type"],
+                        "amount": float(row["amount"]),
+                        "category": row["category"],
+                        "suggested": suggested,
+                        "is_new_category": usable is None,
+                        "confidence": confidence,
+                    }
+                )
+    return {"model_connected": connected, **to_jsonable(summary), "suggestions": to_jsonable(suggestions[:100])}
 
 
 class SuggestBody(BaseModel):
     description: str = Field(min_length=1, max_length=200)
+    type: str = "expense"
 
 
 @router.post("/insights/categorization/suggest")
 def suggest_category(body: SuggestBody, session: Session = Depends(current_session)) -> dict:
-    return {"model_connected": False, "suggestion": None, "message": "No suggestion yet: the categorization model is not connected to the app."}
+    kind = "income" if body.type.strip().lower() == "income" else "expense"
+    predictions = ml_models.suggest_categories(session.artifacts_dir, [body.description], [kind])
+    if predictions is None:
+        return {"model_connected": False, "suggestion": None, "message": "No suggestion yet: the categorization model is not trained. Run: python -m ml.train"}
+    label, confidence = predictions[0]
+    usable = ml_models.usable_category(label, kind, get_user_categories(session.user_id, session.db_path))
+    return {"model_connected": True, "suggestion": usable or label, "confidence": confidence, "is_new_category": usable is None}

@@ -13,17 +13,17 @@ PRIORITY_ORDER = {"High": 0, "Medium": 1, "Low": 2, "Positive": 3}
 
 
 def render(frame: pd.DataFrame) -> None:
-    st.title("Your Money Snapshot")
-    st.caption("A plain-language summary of your finances and completed planning tools.")
+    st.title("FinSight AI")
+    st.caption("Your financial brief: a plain-language summary of your money and the planning tools you have run.")
 
     user_id = st.session_state.get("user_id")
     signature = transaction_fingerprint(frame)
     runs = {}
     for key, module_type, label in [
         ("purchase_advisor_run", "purchase_advisor", "Should I Buy This?"),
-        ("budget_optimizer_run", "budget_optimizer", "Smart Budget Helper"),
+        ("budget_optimizer_run", "budget_optimizer", "Budget Helper"),
         ("rule_advisor_run", "rule_advisor", "Money Rules"),
-        ("goal_planner_run", "goal_planner", "Goal Pathfinder"),
+        ("goal_planner_run", "goal_planner", "Goals"),
     ]:
         saved = st.session_state.get(key)
         if saved is None and user_id:
@@ -41,11 +41,11 @@ def render(frame: pd.DataFrame) -> None:
         processed = preprocess_transactions(frame)
     except ValueError as error:
         processed = None
-        st.warning(f"Data Processing could not produce model features: {error}")
+        st.warning(f"Clean My Data could not produce model features: {error}")
     monthly = monthly_financial_metrics(frame)
     latest = monthly.iloc[-1] if not monthly.empty else None
 
-    st.header("FINANCIAL SUMMARY")
+    st.header("Financial summary")
     if latest is None:
         st.info("No dated transactions are available for a financial summary.")
     else:
@@ -77,7 +77,7 @@ def render(frame: pd.DataFrame) -> None:
             )
         )
 
-    st.header("SPENDING PATTERN")
+    st.header("Spending pattern")
     try:
         signature = transaction_fingerprint(frame) if not frame.empty else None
         with st.spinner("Synthesizing spending behavior profile..."):
@@ -99,10 +99,10 @@ def render(frame: pd.DataFrame) -> None:
         )
         st.caption("This type summarizes the account's recorded history; it is not a diagnosis or financial-risk rating.")
 
-    st.header("BUDGET SUGGESTIONS")
+    st.header("Budget suggestions")
     budget_run = runs.get("budget_optimizer_run")
     if budget_run is None:
-        st.info("Run Smart Budget Helper to add a current allocation to this report.")
+        st.info("Run Budget Helper to add a current allocation to this report.")
     else:
         budget = budget_run["result"]
         st.markdown(f"**Plan status:** {budget.status}")
@@ -118,7 +118,7 @@ def render(frame: pd.DataFrame) -> None:
         else:
             st.warning(budget.explanation)
 
-    st.header("SHOULD I BUY THIS?")
+    st.header("Should I buy this?")
     purchase_run = runs.get("purchase_advisor_run")
     if purchase_run is None:
         st.info("Check a purchase to include its main estimate, second opinion, and goal impact.")
@@ -143,7 +143,7 @@ def render(frame: pd.DataFrame) -> None:
         st.dataframe(probabilities, width="stretch", hide_index=True)
         st.caption("These estimates use synthetic/demo examples, not observed purchases; they are not real-world financial advice.")
 
-    st.header("SAVING RECOMMENDATIONS")
+    st.header("Saving recommendations")
     rule_run = runs.get("rule_advisor_run")
     triggered_rules = []
     if rule_run is None:
@@ -158,10 +158,10 @@ def render(frame: pd.DataFrame) -> None:
         if not triggered_rules:
             st.success("No configured rules triggered on the saved evaluation.")
 
-    st.header("GOAL ROADMAP")
+    st.header("Goal roadmap")
     goal_run = runs.get("goal_planner_run")
     if goal_run is None:
-        st.info("Plan a goal in Goal Pathfinder to include its monthly route.")
+        st.info("Plan a goal on the Goals page to include its monthly route.")
     else:
         goal = goal_run["result"]
         st.markdown(f"**{goal.goal_name}:** {goal.status}")
@@ -174,7 +174,7 @@ def render(frame: pd.DataFrame) -> None:
         else:
             st.warning(goal.explanation)
 
-    st.header("TOP 3 ACTIONS")
+    st.header("Top 3 actions")
     actions = _build_actions(triggered_rules, purchase_run, budget_run, goal_run)
     if not actions:
         st.info("No evidence-backed actions are available from the completed module runs yet.")
@@ -219,7 +219,7 @@ def _build_actions(triggered_rules, purchase_run, budget_run, goal_run) -> list[
                 actions.append(
                     {
                         "priority": "Medium",
-                        "source": "Smart Budget Helper",
+                        "source": "Budget Helper",
                         "text": f"Use the searched allocation of {format_currency(amount)} for {label} within the feasible monthly budget.",
                     }
                 )
@@ -230,7 +230,7 @@ def _build_actions(triggered_rules, purchase_run, budget_run, goal_run) -> list[
         actions.append(
             {
                 "priority": "Medium",
-                "source": "Goal Pathfinder",
+                "source": "Goals",
                 "text": f"Follow the first planned contribution of {format_currency(first_contribution)} toward {goal.goal_name}.",
             }
         )

@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 
+from pages.dashboard import PERIOD_FROM_PREFERENCE
 from models.rule_engine import RuleThresholds
 from utils.auth import (
     add_custom_category,
@@ -31,11 +32,13 @@ def render(frame: pd.DataFrame) -> None:
 
     preferences = get_user_preferences(user_id)
     with st.form("settings_preferences_form"):
+        period_options = ["This month", "Last 30 days", "Year to date"]
+        saved_period = preferences["dashboard_period"]
         default_period = st.selectbox(
-            "Dashboard default period",
-            ["This month", "Last 30 days", "Custom"],
-            index=["This month", "Last 30 days", "Custom"].index(preferences["dashboard_period"]),
-            help="The dashboard period selected when you first open it in a session.",
+            "Overview default period",
+            period_options,
+            index=period_options.index(saved_period) if saved_period in period_options else 0,
+            help="The period the Overview shows when you first open it in a session.",
         )
         st.caption("Currency display is currently USD throughout the application.")
         preferences_saved = st.form_submit_button("Save preferences", type="primary")
@@ -45,7 +48,7 @@ def render(frame: pd.DataFrame) -> None:
         except ValueError as error:
             st.error(str(error))
         else:
-            st.session_state[f"dashboard_period_{user_id}"] = default_period
+            st.session_state[f"dash_period_switcher_{user_id}"] = PERIOD_FROM_PREFERENCE.get(default_period, "Month")
             st.success("Your dashboard preference has been saved.")
             st.rerun()
 
@@ -82,12 +85,12 @@ def render(frame: pd.DataFrame) -> None:
                     st.rerun()
     with privacy_col:
         st.subheader("Privacy")
-        st.info("FinWise stores your account, profile, goals, preferences, and transaction CSV locally. It does not connect to banks or send transactions to a cloud service.")
+        st.info("FinSight stores your account, profile, goals, preferences, and transaction CSV locally. It does not connect to banks or send transactions to a cloud service.")
         st.write("Dashboard and purchase checks use your account's ledger. Purchase training labels are synthetic/demo data shared by the local installation.")
         st.download_button(
             "Export My Data",
             data=export_user_data(user_id),
-            file_name="finwise_my_data.zip",
+            file_name="finsight_my_data.zip",
             mime="application/zip",
         )
         st.markdown("**Current look**")
@@ -96,10 +99,13 @@ def render(frame: pd.DataFrame) -> None:
     st.subheader("Module status")
     status = pd.DataFrame(
         [
-            {"Module": "Spending Insights", "Status": "Needs 3+ transaction months", "Uses": "This account's monthly ledger"},
+            {"Module": "Spending Profile", "Status": "Needs 3+ transaction months", "Uses": "This account's monthly ledger"},
             {"Module": "Should I Buy This?", "Status": "Ready · synthetic training", "Uses": "This account plus demo-labeled outcomes"},
-            {"Module": "Smart Budget Helper", "Status": "Ready when inputs are entered", "Uses": "Your budget targets"},
-            {"Module": "Goal Pathfinder", "Status": "Ready when a goal is saved", "Uses": "Your goals and savings limit"},
+            {"Module": "Budget Helper", "Status": "Ready when inputs are entered", "Uses": "Your budget targets"},
+            {"Module": "Goals", "Status": "Ready when a goal is saved", "Uses": "Your goals and savings limit"},
+            {"Module": "Risk Score", "Status": "Model not connected yet", "Uses": "Your card history form"},
+            {"Module": "Smart Categorization", "Status": "Model not connected yet", "Uses": "Transaction descriptions"},
+            {"Module": "Unusual Transactions", "Status": "Rule check only; model not connected yet", "Uses": "This account's expenses"},
         ],
     )
     st.dataframe(status, width="stretch", hide_index=True)
@@ -116,7 +122,7 @@ def render(frame: pd.DataFrame) -> None:
         else:
             for key in ["purchase_advisor_run", "budget_optimizer_run", "rule_advisor_run", "goal_planner_run"]:
                 st.session_state.pop(key, None)
-            st.session_state.pop(f"dashboard_period_{user_id}", None)
+            st.session_state.pop(f"dash_period_switcher_{user_id}", None)
             st.session_state["_reset_clear_confirmation"] = True
             st.session_state["_clear_user_data_notice"] = True
             st.rerun()

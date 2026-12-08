@@ -1,8 +1,8 @@
-# FinWise AI - Complete Page Design & Element Analysis
+# FinSight AI - Complete Page Design & Element Analysis
 
 **Document Version:** 1.0  
 **Generated:** 2026-10-04  
-**Scope:** In-depth UI/UX, element inventory, architectural, and optimization analysis across all 15 application pages & views in `finwise-ai-raihan-`.
+**Scope:** In-depth UI/UX, element inventory, architectural, and optimization analysis across all 15 application pages & views in this repository.
 
 ---
 
@@ -54,7 +54,7 @@
 
 ### Global Shell & Layout Structure
 - **Sidebar:** Width 1rem padded, white surface with `1px solid #E2E8F0` border.
-  - Brand header lockup: Square monogram `F` with gradient background + "FinWise AI" text.
+  - Brand header lockup: Square monogram `F` with gradient background + "FinSight AI" text.
   - User identity pill: Rounded avatar image or circular initial badge + Name + Email.
   - Workspace navigation: Vertical `st.radio` (11 pages).
   - Admin section: Conditionally displayed `st.radio` (2 pages).
@@ -68,19 +68,19 @@
 ---
 
 ### Page 1: Public Landing Page
-- **Source File:** [`pages/authentication.py`](file:///c:/Projects/finwise-ai-raihan-/pages/authentication.py#L8-L59) (`render_landing`)
+- **Source File:** [`pages/authentication.py`](../pages/authentication.py#L8-L59) (`render_landing`)
 - **Route / Trigger:** Public unauthenticated state (`auth_view == "welcome"`)
-- **Primary Goal:** Introduce FinWise AI, communicate its algorithmic transparency value proposition, and convert visitors to registration or sign-in.
+- **Primary Goal:** Introduce FinSight AI, communicate its algorithmic transparency value proposition, and convert visitors to registration or sign-in.
 
 #### Visual Architecture & Layout
 ```
 +-------------------------------------------------------------+
-| [Brand Lockup: F FinWise AI]                   [Sign in CTA]|
+| [Brand Lockup: F FinSight AI]                   [Sign in CTA]|
 +-------------------------------------------------------------+
 | HERO SECTION (Gradient Teal Card with Subtle Angled Grid)    |
 |   Left (1.1fr):                               Right (0.9fr):|
 |   - Eyebrow Badge                             - Step 01 Flow|
-|   - H1: FinWise AI                            - Step 02 Flow|
+|   - H1: FinSight AI                            - Step 02 Flow|
 |   - H2: Subheadline                           - Step 03 Flow|
 |   - Hero Paragraph                                          |
 +-------------------------------------------------------------+
@@ -121,25 +121,25 @@
 ---
 
 ### Page 2: Sign In (Login)
-- **Source File:** [`pages/authentication.py`](file:///c:/Projects/finwise-ai-raihan-/pages/authentication.py#L60-L86) (`render_login`)
+- **Source File:** [`pages/authentication.py`](../pages/authentication.py#L60-L86) (`render_login`)
 - **Route / Trigger:** Public state (`auth_view == "login"`)
 - **Primary Goal:** Fast, secure user authentication with brute-force lockout protection.
 
 #### Visual Architecture & Layout
-- Header bar: Return button `"← FinWise AI"` with eyebrow `"ACCOUNT ACCESS"` and H1 `"Welcome back"`.
+- Header bar: Return button `"← FinSight AI"` with eyebrow `"ACCOUNT ACCESS"` and H1 `"Welcome back"`.
 - Asymmetric 2-column layout (`[1.2, 0.8]`):
-  - Left column: Clean `st.form("finwise_login_form")`.
+  - Left column: Clean `st.form("finsight_login_form")`.
   - Right column: Educational side card (`.auth-note`) explaining workspace privacy + CTA to create account.
 
 #### Detailed Element Inventory
-1. **Back Navigation:** `"← FinWise AI"` button that redirects back to landing.
+1. **Back Navigation:** `"← FinSight AI"` button that redirects back to landing.
 2. **Login Form:**
    - Email text input with `autocomplete="email"`.
    - Password input with `type="password"`, `autocomplete="current-password"`.
    - Primary submit button: `"Sign in"`.
 3. **Security Handler:** Catches `ValueError` from `authenticate_user` (e.g., account lockouts after 5 failed attempts) and displays styled error with lock icon.
 4. **Side Card (`.auth-note`):** Mint-accented border-left card reinforcing local data isolation.
-5. **Alternative Action:** Secondary button `"New to FinWise? Create account"`.
+5. **Alternative Action:** Secondary button `"New to FinSight? Create account"`.
 
 #### UX Flaws & Friction Points
 - No "Show/Hide Password" toggle (Streamlit password input has limited native reveal toggling).
@@ -148,13 +148,13 @@
 
 #### Optimization Recommendations
 - **Streamlined Card Layout:** Center the login form in a glassmorphic card on wide monitors for a more focused auth flow.
-- **Local Credential Guidance:** Add a tooltip or caption explaining: *"Since FinWise stores accounts locally on your computer, your password never leaves this machine."*
+- **Local Credential Guidance:** Add a tooltip or caption explaining: *"Since FinSight stores accounts locally on your computer, your password never leaves this machine."*
 - **Quick Demo Fill:** Add a 1-click "Explore Demo Account" button for reviewers/evaluators.
 
 ---
 
 ### Page 3: Create Account (Registration)
-- **Source File:** [`pages/authentication.py`](file:///c:/Projects/finwise-ai-raihan-/pages/authentication.py#L87-L122) (`render_register`)
+- **Source File:** [`pages/authentication.py`](../pages/authentication.py#L87-L122) (`render_register`)
 - **Route / Trigger:** Public state (`auth_view == "register"`)
 - **Primary Goal:** User onboarding with profile metadata, secure password creation, and optional avatar upload.
 
@@ -187,7 +187,7 @@
 ---
 
 ### Page 4: Dashboard
-- **Source File:** [`pages/dashboard.py`](file:///c:/Projects/finwise-ai-raihan-/pages/dashboard.py)
+- **Source File:** [`pages/dashboard.py`](../pages/dashboard.py)
 - **Route / Nav Label:** `"Dashboard"` in navigation (Displays title `"Your Money Snapshot"` inside file).
 - **Primary Goal:** Executive overview of total balance, cash flow, category breakdowns, anomalies, active goals, and immediate action items.
 
@@ -243,7 +243,7 @@
 ---
 
 ### Page 5: Your Money Snapshot (Integrated Guidance)
-- **Source File:** [`pages/integrated_guidance.py`](file:///c:/Projects/finwise-ai-raihan-/pages/integrated_guidance.py)
+- **Source File:** [`pages/integrated_guidance.py`](../pages/integrated_guidance.py)
 - **Route / Nav Label:** `"Your Money Snapshot"`
 - **Primary Goal:** Comprehensive synthesized report bringing together all model outputs (K-Means, CSP Budget, Classifier, Rules, A* Goals) into one unified briefing.
 
@@ -276,7 +276,7 @@
 ---
 
 ### Page 6: Income & Expenses (Transactions Ledger)
-- **Source File:** [`pages/transactions.py`](file:///c:/Projects/finwise-ai-raihan-/pages/transactions.py)
+- **Source File:** [`pages/transactions.py`](../pages/transactions.py)
 - **Route / Nav Label:** `"Income & Expenses"`
 - **Primary Goal:** Full transaction lifecycle management: filtering, pagination, sorting, manual CRUD entry, custom bank CSV column mapping, and export.
 
@@ -299,7 +299,7 @@
    - `← Previous` and `Next →` buttons with boundary disabling.
    - Status badge: `"Page X of Y · N matches"`.
 3. **Smart CSV Import Mapper:**
-   - Auto-detects standard FinWise format.
+   - Auto-detects standard FinSight format.
    - Custom format fallback: Fuzzy heuristics match date, amount, description, type, and category columns.
    - Interactive preview table before database insertion.
 
@@ -316,7 +316,7 @@
 ---
 
 ### Page 7: Clean My Data (Data Preprocessing)
-- **Source File:** [`pages/data_processing.py`](file:///c:/Projects/finwise-ai-raihan-/pages/data_processing.py)
+- **Source File:** [`pages/data_processing.py`](../pages/data_processing.py)
 - **Route / Nav Label:** `"Clean My Data"`
 - **Primary Goal:** Demystify ML preprocessing pipelines for users by visualizing imputation, one-hot encoding, MinMax scaling, and engineered feature sets.
 
@@ -350,7 +350,7 @@
 ---
 
 ### Page 8: Spending Insights (Clustering Analysis)
-- **Source File:** [`pages/spending_analysis.py`](file:///c:/Projects/finwise-ai-raihan-/pages/spending_analysis.py)
+- **Source File:** [`pages/spending_analysis.py`](../pages/spending_analysis.py)
 - **Route / Nav Label:** `"Spending Insights"`
 - **Primary Goal:** Unsupervised K-Means clustering analysis of monthly behavior, classifying the user into dynamic spending profiles (`Heavy`, `Balanced`, `Light Consumer`) with drift tracking.
 
@@ -379,7 +379,7 @@
 ---
 
 ### Page 9: Should I Buy This? (Purchase Advisor)
-- **Source File:** [`pages/purchase_advisor.py`](file:///c:/Projects/finwise-ai-raihan-/pages/purchase_advisor.py)
+- **Source File:** [`pages/purchase_advisor.py`](../pages/purchase_advisor.py)
 - **Route / Nav Label:** `"Should I Buy This?"`
 - **Primary Goal:** Pre-purchase decision support tool evaluating immediate affordability, goal deadline delay, and dual-model classification verdicts (`Strong Yes`, `Cautious Yes`, `Better Wait`, `No`).
 
@@ -433,7 +433,7 @@
 ---
 
 ### Page 10: Smart Budget Helper (CSP Optimizer)
-- **Source File:** [`pages/budget_optimizer.py`](file:///c:/Projects/finwise-ai-raihan-/pages/budget_optimizer.py)
+- **Source File:** [`pages/budget_optimizer.py`](../pages/budget_optimizer.py)
 - **Route / Nav Label:** `"Smart Budget Helper"`
 - **Primary Goal:** Constraint Satisfaction Problem (CSP) budget optimization using backtracking, forward checking, and MRV to generate mathematically balanced monthly allocations.
 
@@ -465,7 +465,7 @@
 ---
 
 ### Page 11: Money Rules (Rule-Based Advisor)
-- **Source File:** [`pages/rule_advisor.py`](file:///c:/Projects/finwise-ai-raihan-/pages/rule_advisor.py)
+- **Source File:** [`pages/rule_advisor.py`](../pages/rule_advisor.py)
 - **Route / Nav Label:** `"Money Rules"`
 - **Primary Goal:** Transparent, deterministic financial rule engine evaluating critical health checks (emergency fund runway, debt-to-income, savings rate, burn rate).
 
@@ -498,7 +498,7 @@
 ---
 
 ### Page 12: Goal Pathfinder (A* Goal Planner)
-- **Source File:** [`pages/goal_planner.py`](file:///c:/Projects/finwise-ai-raihan-/pages/goal_planner.py)
+- **Source File:** [`pages/goal_planner.py`](../pages/goal_planner.py)
 - **Route / Nav Label:** `"Goal Pathfinder"`
 - **Primary Goal:** Heuristic graph search (A* algorithm) to chart an optimal, low-disruption month-by-month savings trajectory toward a financial target.
 
@@ -528,7 +528,7 @@
 ---
 
 ### Page 13: Settings (Preferences, Categories & Data)
-- **Source File:** [`pages/settings.py`](file:///c:/Projects/finwise-ai-raihan-/pages/settings.py)
+- **Source File:** [`pages/settings.py`](../pages/settings.py)
 - **Route / Nav Label:** `"Settings"`
 - **Primary Goal:** Central control panel for default preferences, custom income/expense category creation, financial rule threshold tuning, demo data management, and data export/reset.
 
@@ -559,7 +559,7 @@
 ---
 
 ### Page 14: My Profile
-- **Source File:** [`pages/profile.py`](file:///c:/Projects/finwise-ai-raihan-/pages/profile.py)
+- **Source File:** [`pages/profile.py`](../pages/profile.py)
 - **Route / Nav Label:** `"My Profile"`
 - **Primary Goal:** User identity management, display name editing, avatar upload, liquid starting capital configuration, password change, and archive export.
 
@@ -588,7 +588,7 @@
 ---
 
 ### Page 15: Admin Console
-- **Source File:** [`pages/admin.py`](file:///c:/Projects/finwise-ai-raihan-/pages/admin.py)
+- **Source File:** [`pages/admin.py`](../pages/admin.py)
 - **Route / Nav Label:** `"Admin Console"` (Visible only to `role == "admin"`)
 - **Primary Goal:** Operational telemetry, aggregate account counts, user directory overview, global demo model performance benchmarks, and sample dataset downloads.
 
@@ -617,7 +617,7 @@
 ---
 
 ### Page 16: Model Evaluation ("How Accurate Are the Tools?")
-- **Source File:** [`pages/model_evaluation.py`](file:///c:/Projects/finwise-ai-raihan-/pages/model_evaluation.py)
+- **Source File:** [`pages/model_evaluation.py`](../pages/model_evaluation.py)
 - **Route / Nav Label:** `"How Accurate Are the Tools?"` (Visible to admins)
 - **Primary Goal:** Complete academic and algorithmic auditing interface exposing test benchmarks, confusion matrices, silhouette scores, CSP search stats, and A* heuristic tracking.
 
@@ -686,7 +686,7 @@
 
 ```mermaid
 gantt
-    title FinWise AI Optimization Roadmap
+    title FinSight AI Optimization Roadmap
     dateFormat  YYYY-MM-DD
     section Phase 1: High Priority Fixes
     Resolve Page Title Collisions        :done, p1_1, 2026-10-04, 1d
@@ -705,7 +705,7 @@ gantt
 ```
 
 ### Immediate Next Steps for Pairing:
-1. **Fix Title & Route Clarity:** Update [`pages/dashboard.py`](file:///c:/Projects/finwise-ai-raihan-/pages/dashboard.py) title to distinguish it clearly from [`pages/integrated_guidance.py`](file:///c:/Projects/finwise-ai-raihan-/pages/integrated_guidance.py).
+1. **Fix Title & Route Clarity:** Update [`pages/dashboard.py`](../pages/dashboard.py) title to distinguish it clearly from [`pages/integrated_guidance.py`](../pages/integrated_guidance.py).
 2. **Modernize Dashboard Visuals:** Enhance the top KPI metric cards and replace standard table lists with rich visual cards.
 3. **Streamline Auth & Profile Forms:** Move file uploaders properly into the user update flows to eliminate extra page refreshes.
 4. **Upgrade Decision & Planning UIs:** Refactor Budget Optimizer to use interactive sliders and Money Rules into a responsive card layout.

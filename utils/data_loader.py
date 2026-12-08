@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 import pandas as pd
 
 
-AUTH_DB_PATH = Path(__file__).resolve().parents[1] / "data" / "finwise_users.sqlite3"
+from utils.paths import AUTH_DB_PATH  # noqa: E402  (single source for the DB location)
 DEFAULT_DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "transactions.csv"
 TRANSACTION_COLUMNS = ["transaction_id", "date", "type", "category", "amount", "description"]
 UPLOAD_COLUMNS = {"date", "type", "category", "amount", "description"}
@@ -222,7 +222,7 @@ def save_transactions(
                 target_user = user_row["user_id"] if user_row else "default-user"
                 connection.execute(
                     "INSERT OR IGNORE INTO users (user_id, email, display_name, password_salt, password_hash) "
-                    "VALUES (?, 'test@finwise.local', 'Test User', X'00', X'00')",
+                    "VALUES (?, 'test@finsight.local', 'Test User', X'00', X'00')",
                     (target_user,),
                 )
             connection.execute("DELETE FROM transactions WHERE user_id = ?", (target_user,))
@@ -277,7 +277,7 @@ def add_transaction(
                 target_user = user_row["user_id"] if user_row else "default-user"
                 connection.execute(
                     "INSERT OR IGNORE INTO users (user_id, email, display_name, password_salt, password_hash) "
-                    "VALUES (?, 'test@finwise.local', 'Test User', X'00', X'00')",
+                    "VALUES (?, 'test@finsight.local', 'Test User', X'00', X'00')",
                     (target_user,),
                 )
             connection.execute(
@@ -409,7 +409,7 @@ def import_transactions(
                 target_user = user_row["user_id"] if user_row else "default-user"
                 connection.execute(
                     "INSERT OR IGNORE INTO users (user_id, email, display_name, password_salt, password_hash) "
-                    "VALUES (?, 'test@finwise.local', 'Test User', X'00', X'00')",
+                    "VALUES (?, 'test@finsight.local', 'Test User', X'00', X'00')",
                     (target_user,),
                 )
             for _, row in normalized.iterrows():

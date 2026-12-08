@@ -1,1 +1,1 @@
-"""Algorithm modules reserved for future FinWise AI implementations."""
+"""Algorithm modules reserved for future FinSight AI implementations."""

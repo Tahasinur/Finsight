@@ -414,7 +414,7 @@ def render_landing(on_authenticated, on_open_login, on_open_register) -> None:
           <div class="fw-nav-inner">
             <div class="fw-brand">
               <div class="fw-brand-icon">F</div>
-              <div class="fw-brand-name">FinWise <span>AI</span></div>
+              <div class="fw-brand-name">FinSight <span>AI</span></div>
             </div>
             <div class="fw-nav-actions">
               <a href="#" class="fw-btn-deploy">Deploy</a>
@@ -434,7 +434,7 @@ def render_landing(on_authenticated, on_open_login, on_open_register) -> None:
           <div class="fw-hero-inner">
             <div class="fw-hero-left">
               <div class="fw-eyebrow">PERSONAL FINANCE, MADE EXPLAINABLE</div>
-              <h1 class="fw-hero-title">FinWise AI</h1>
+              <h1 class="fw-hero-title">FinSight AI</h1>
               <h2 class="fw-hero-subtitle">Make your next money decision with more context.</h2>
               <p class="fw-hero-desc">Bring your own transactions. Explore spending patterns, compare purchase-risk models, and plan budgets with algorithms you can inspect.</p>
               <a href="?auth=register" class="fw-btn-create" target="_self">Create your account</a>
@@ -990,7 +990,7 @@ div[data-testid="stForm"] [data-testid="stHorizontalBlock"] [data-testid="stMark
                     <span style="height: 18px;"></span>
                     <span style="height: 14px;"></span>
                   </div>
-                  <span class="fw-brand-text">FinWise</span>
+                  <span class="fw-brand-text">FinSight</span>
                 </a>
                 <div class="fw-login-eyebrow">ACCOUNT ACCESS</div>
                 <h1 class="fw-login-title">Welcome back</h1>
@@ -1000,7 +1000,7 @@ div[data-testid="stForm"] [data-testid="stHorizontalBlock"] [data-testid="stMark
             unsafe_allow_html=True,
         )
 
-        with st.form("finwise_login_form"):
+        with st.form("finsight_login_form"):
             email = st.text_input("Email address", autocomplete="email")
             password = st.text_input("Password", type="password", autocomplete="current-password")
 
@@ -1012,7 +1012,7 @@ div[data-testid="stForm"] [data-testid="stHorizontalBlock"] [data-testid="stMark
                     textwrap.dedent(
                         """\
                         <div class="fw-forgot-container">
-                          <a href="#" onclick="alert('Password recovery: FinWise accounts are isolated locally. If you need credentials reset, check your local user database or contact your workspace admin.'); return false;" class="fw-forgot-link">Forgot password?</a>
+                          <a href="#" onclick="alert('Password recovery: FinSight accounts are isolated locally. If you need credentials reset, check your local user database or contact your workspace admin.'); return false;" class="fw-forgot-link">Forgot password?</a>
                         </div>
                         """
                     ),
@@ -1039,10 +1039,10 @@ div[data-testid="stForm"] [data-testid="stHorizontalBlock"] [data-testid="stMark
             textwrap.dedent(
                 """\
                 <div class="fw-login-switch">
-                  New to FinWise? <a href="?auth=register" target="_self">Create an account</a>
+                  New to FinSight? <a href="?auth=register" target="_self">Create an account</a>
                 </div>
                 <div class="fw-login-legal-footer">
-                  <span>© 2025 FinWise</span>
+                  <span>© 2025 FinSight</span>
                   <div class="fw-legal-links">
                     <a href="#">Privacy</a>
                     <a href="#">Security</a>
@@ -1111,7 +1111,7 @@ def render_register(on_authenticated, on_open_login, on_open_home) -> None:
     _render_auth_header("Create your account", "Set up a profile and a private transaction workspace.", on_open_home)
     form_col, detail_col = st.columns([1.2, 0.8], gap="large")
     with form_col:
-        with st.form("finwise_register_form"):
+        with st.form("finsight_register_form"):
             display_name = st.text_input("Name", max_chars=80, autocomplete="name")
             email = st.text_input("Email address", autocomplete="email")
             password = st.text_input("Password", type="password", autocomplete="new-password")
@@ -1146,6 +1146,6 @@ def render_register(on_authenticated, on_open_login, on_open_home) -> None:
 def _render_auth_header(title: str, subtitle: str, on_open_home) -> None:
     nav_col, _ = st.columns([1, 3])
     with nav_col:
-        st.button("← FinWise AI", on_click=on_open_home)
+        st.button("← FinSight AI", on_click=on_open_home)
     st.markdown(f"<p class='eyebrow'>ACCOUNT ACCESS</p><h1 class='auth-title'>{title}</h1>", unsafe_allow_html=True)
     st.caption(subtitle)

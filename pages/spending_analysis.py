@@ -1,4 +1,4 @@
-"""Explain monthly spending patterns in everyday language."""
+"""Spending Profile: which spending segment you belong to, plus your month-by-month pattern."""
 
 import pandas as pd
 import plotly.express as px
@@ -8,6 +8,7 @@ import streamlit as st
 from models.spending_clustering import CLUSTER_FEATURES, fit_spending_clusters
 from models.preprocessing import preprocess_transactions
 from utils.calculations import transaction_fingerprint
+from utils.ui import model_placeholder
 
 
 PROFILE_COLORS = {
@@ -16,10 +17,27 @@ PROFILE_COLORS = {
     "Light Consumer": "#10B981",
 }
 
+_TABLE_FORMATS = {
+    "Month": st.column_config.DateColumn(format="MMM YYYY"),
+    "Typical purchase amount": st.column_config.NumberColumn(format="$%.2f"),
+    "Share of income left over": st.column_config.NumberColumn(format="percent"),
+    "Optional spending share": st.column_config.NumberColumn(format="percent"),
+    "Day-to-day spending variation": st.column_config.NumberColumn(format="%.0f"),
+    "Recent monthly spending pace": st.column_config.NumberColumn(format="$%.0f"),
+    "Transactions per month": st.column_config.NumberColumn(format="%.1f"),
+}
+
 
 def render(frame: pd.DataFrame) -> None:
-    st.title("Spending Insights")
-    st.caption("Compare how your spending, saving, and purchase activity changes from month to month.")
+    st.title("Spending Profile")
+    st.caption("Which kind of spender your account looks like, and how your months compare with each other.")
+    model_placeholder(
+        "Spending Profile segments are not connected yet",
+        "Segments are learned offline from thousands of real bank accounts and saved as a segment model. "
+        "Once it is wired in, your account is assigned to one named segment here. Until then <b>no segment is "
+        "shown</b>. The month-by-month pattern below compares your own months with each other only.",
+    )
+    st.subheader("Your month-by-month pattern")
 
     if frame.empty:
         st.info("Add transactions across at least three months to discover a spending pattern.")
@@ -44,7 +62,7 @@ def render(frame: pd.DataFrame) -> None:
     latest = result.assignments.iloc[-1]
     profile_col, position_col, drift_col = st.columns([1.25, 1, 1])
     with profile_col:
-        st.markdown("**Current spending profile**")
+        st.markdown("**Latest month looks like**")
         st.markdown(
             f"<div style='font:700 21px Manrope,sans-serif;color:#182721;padding:8px 0;'>"
             f"{result.latest_profile}</div>",
@@ -60,7 +78,6 @@ def render(frame: pd.DataFrame) -> None:
     if len(result.assignments) < 6:
         st.warning("This is an exploratory profile: fewer than six monthly observations are available.")
 
-    st.subheader("Your month-by-month pattern")
     points = result.assignments.copy()
     points["month_label"] = points["month"].dt.strftime("%b %Y")
     figure = px.scatter(
@@ -97,10 +114,9 @@ def render(frame: pd.DataFrame) -> None:
         font=dict(family="DM Sans, sans-serif", color="#134E4A"),
         legend=dict(font=dict(color="#134E4A")),
         xaxis=dict(tickformat=".0%", gridcolor="#E2E8F0", tickfont=dict(color="#134E4A")),
-        yaxis=dict(tickformat=".0%", gridcolor="#E2E8F0", tickfont=dict(color="#134E4A")),
+        yaxis=dict(tickformat=".2%", gridcolor="#E2E8F0", tickfont=dict(color="#134E4A")),
     )
-    with st.expander("View spending pattern chart", expanded=True):
-        st.plotly_chart(figure, width="stretch", theme=None, config={"displayModeBar": False})
+    st.plotly_chart(figure, width="stretch", theme=None, config={"displayModeBar": False})
 
     st.subheader("What each pattern looks like")
     characteristics = result.cluster_characteristics.rename(
@@ -115,7 +131,7 @@ def render(frame: pd.DataFrame) -> None:
             "monthly_burn_rate": "Recent monthly spending pace",
         }
     )
-    st.dataframe(characteristics, width="stretch", hide_index=True)
+    st.dataframe(characteristics, width="stretch", hide_index=True, column_config=_TABLE_FORMATS)
 
     st.subheader("Month-by-month details")
     profile_table = result.assignments[
@@ -132,7 +148,7 @@ def render(frame: pd.DataFrame) -> None:
             "monthly_burn_rate": "Recent monthly spending pace",
         }
     )
-    st.dataframe(profile_table, width="stretch", hide_index=True)
+    st.dataframe(profile_table, width="stretch", hide_index=True, column_config=_TABLE_FORMATS)
 
     with st.expander("How to read your spending type"):
         st.write("The label compares your monthly transaction count, usual purchase size, amount saved, optional spending, changes in daily costs, and recent spending pace.")

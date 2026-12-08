@@ -1,1 +1,1 @@
-"""Streamlit page modules for the FinWise AI workspace."""
+"""Streamlit page modules for the FinSight AI workspace."""

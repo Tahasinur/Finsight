@@ -1,1 +1,1 @@
-"""FinWise AI test package."""
+"""FinSight AI test package."""

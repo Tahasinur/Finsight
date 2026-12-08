@@ -16,7 +16,7 @@ def _purchase_models():
 
 
 def render(frame: pd.DataFrame) -> None:
-    st.title("How Accurate Are the Tools?")
+    st.title("Model Evaluation")
     st.caption("Inspect the methods, test results, and limits behind the analysis tools.")
     signature = transaction_fingerprint(frame)
 

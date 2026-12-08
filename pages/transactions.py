@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from services.ledger import build_mapped_transactions, infer_category
 from utils.auth import get_user_categories, get_user_preferences
 from utils.calculations import format_currency
 from utils.data_loader import (
@@ -19,8 +20,8 @@ from utils.data_loader import (
 
 
 def render(frame: pd.DataFrame, store_path: str | Path | None = None) -> None:
-    st.title("Income & Expenses")
-    st.caption("One local transaction ledger shared by every FinWise module.")
+    st.title("Transactions")
+    st.caption("One local transaction ledger shared by every FinSight module.")
 
     income = float(frame.loc[frame["type"] == "income", "amount"].sum())
     expenses = float(frame.loc[frame["type"] == "expense", "amount"].sum())
@@ -161,7 +162,10 @@ def _render_transaction_table(frame: pd.DataFrame) -> None:
             table,
             width="stretch",
             hide_index=True,
-            column_config={"Amount": st.column_config.NumberColumn(format="$%.2f")},
+            column_config={
+                "Date": st.column_config.DateColumn(format="YYYY-MM-DD"),
+                "Amount": st.column_config.NumberColumn(format="$%.2f"),
+            },
         )
     else:
         st.info("No transactions match the selected filters.")
@@ -315,7 +319,7 @@ def _render_edit_delete(frame: pd.DataFrame, store_path: str | Path | None = Non
 
 def _render_import(store_path: str | Path | None = None) -> None:
     st.subheader("Import transactions")
-    st.write("Upload a CSV to append rows to your ledger. Standard FinWise files or custom bank exports are both supported.")
+    st.write("Upload a CSV to append rows to your ledger. Standard FinSight files or custom bank exports are both supported.")
     st.caption("Standard schema: date, type, category, amount, description")
     upload = st.file_uploader("Choose a CSV file", type=["csv"], key="transaction_csv_upload")
     if upload is not None:
@@ -331,7 +335,7 @@ def _render_import(store_path: str | Path | None = None) -> None:
         standard_cols = {"date", "type", "category", "amount", "description"}
 
         if standard_cols.issubset(lower_columns.keys()):
-            st.success(f"Standard FinWise format detected ({len(raw_df):,} rows found).")
+            st.success(f"Standard FinSight format detected ({len(raw_df):,} rows found).")
             if st.button("Append transactions to ledger", type="primary"):
                 try:
                     imported_count = import_transactions(
@@ -344,7 +348,7 @@ def _render_import(store_path: str | Path | None = None) -> None:
                 st.success(f"Added {imported_count:,} transactions to the shared ledger.")
                 st.rerun()
         else:
-            st.info("Custom CSV format detected. Map your CSV columns to FinWise fields below:")
+            st.info("Custom CSV format detected. Map your CSV columns to FinSight fields below:")
 
             def _find_match(candidates: list[str]) -> int:
                 for idx, col in enumerate(columns):
@@ -406,86 +410,9 @@ def _render_import(store_path: str | Path | None = None) -> None:
                 st.rerun()
 
 
-def _build_mapped_transactions(
-    df: pd.DataFrame,
-    date_col: str,
-    amount_col: str,
-    type_col: str,
-    category_col: str,
-    desc_col: str,
-) -> pd.DataFrame:
-    result = pd.DataFrame()
-    result["date"] = pd.to_datetime(df[date_col], errors="coerce").dt.strftime("%Y-%m-%d")
-    result["date"] = result["date"].fillna(date.today().strftime("%Y-%m-%d"))
-
-    cleaned_amounts = (
-        df[amount_col]
-        .astype(str)
-        .str.replace("$", "", regex=False)
-        .str.replace(",", "", regex=False)
-        .str.strip()
-    )
-    numeric_amounts = pd.to_numeric(cleaned_amounts, errors="coerce")
-
-    if type_col == "(Auto: positive = Income, negative = Expense)":
-        result["type"] = numeric_amounts.apply(lambda val: "income" if pd.notna(val) and val > 0 else "expense")
-        result["amount"] = numeric_amounts.abs()
-    elif type_col == "(All Expenses)":
-        result["type"] = "expense"
-        result["amount"] = numeric_amounts.abs()
-    elif type_col == "(All Income)":
-        result["type"] = "income"
-        result["amount"] = numeric_amounts.abs()
-    else:
-        raw_types = df[type_col].astype(str).str.strip().str.lower()
-        result["type"] = raw_types.apply(
-            lambda val: "income" if any(w in val for w in ["in", "cr", "deposit", "salary", "pay"]) else "expense"
-        )
-        result["amount"] = numeric_amounts.abs()
-
-    result["amount"] = result["amount"].fillna(0.01)
-    result.loc[result["amount"] <= 0, "amount"] = 0.01
-
-    raw_descriptions = df[desc_col].astype(str).str.strip().replace("", "Imported transaction")
-    result["description"] = raw_descriptions
-
-    if category_col == "(Default: Other/Food)":
-        result["category"] = result["type"].apply(lambda t: "Salary" if t == "income" else "Food")
-    elif category_col == "(Infer from Description)":
-        result["category"] = [
-            _infer_category(desc, t)
-            for desc, t in zip(result["description"], result["type"])
-        ]
-    else:
-        result["category"] = df[category_col].astype(str).str.strip()
-
-    return result[["date", "type", "category", "amount", "description"]]
-
-
-def _infer_category(desc: str, transaction_type: str) -> str:
-    desc_lower = desc.casefold()
-    if transaction_type == "income":
-        if any(w in desc_lower for w in ["salary", "payroll", "wage", "paycheck"]):
-            return "Salary"
-        if any(w in desc_lower for w in ["freelance", "contract", "client", "upwork", "fiverr"]):
-            return "Freelance"
-        if any(w in desc_lower for w in ["div", "invest", "stock", "interest", "yield"]):
-            return "Investment"
-        return "Salary"
-    else:
-        if any(w in desc_lower for w in ["rent", "mortgage", "power", "electric", "water", "utility", "lease"]):
-            return "Housing"
-        if any(w in desc_lower for w in ["food", "grocer", "market", "cafe", "restaurant", "dining", "uber eats", "doordash"]):
-            return "Food"
-        if any(w in desc_lower for w in ["transit", "subway", "metro", "gas", "fuel", "uber", "lyft", "parking"]):
-            return "Transportation"
-        if any(w in desc_lower for w in ["health", "doctor", "pharmacy", "medical", "clinic", "dental"]):
-            return "Health"
-        if any(w in desc_lower for w in ["tuition", "school", "book", "course", "class", "college", "udemy"]):
-            return "Education"
-        if any(w in desc_lower for w in ["movie", "game", "netflix", "spotify", "ticket", "cinema", "entertainment"]):
-            return "Entertainment"
-        return "Food"
+# CSV mapping lives in services.ledger so the API and this page share it.
+_build_mapped_transactions = build_mapped_transactions
+_infer_category = infer_category
 
 
 def _transaction_label(frame: pd.DataFrame, transaction_id: str) -> str:

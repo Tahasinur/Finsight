@@ -1,7 +1,7 @@
 """
 Script to programmatically generate and execute ml_pipeline_demo.ipynb.
 Produces a publication-grade, self-contained, end-to-end reproducible Jupyter Notebook
-for the FinWise AI machine learning pipeline.
+for the FinSight AI machine learning pipeline.
 """
 
 from pathlib import Path
@@ -9,7 +9,7 @@ import nbformat as nbf
 from nbclient import NotebookClient
 
 
-def create_finwise_ml_notebook() -> nbf.NotebookNode:
+def create_finsight_ml_notebook() -> nbf.NotebookNode:
     nb = nbf.v4.new_notebook()
     nb.metadata = {
         "kernelspec": {
@@ -26,7 +26,7 @@ def create_finwise_ml_notebook() -> nbf.NotebookNode:
     # =========================================================================
     # CELL 1: Title & System Architecture (Markdown)
     # =========================================================================
-    cell1_md = """# FinWise AI · Production Machine Learning Pipeline Demonstration
+    cell1_md = """# FinSight AI · Production Machine Learning Pipeline Demonstration
 ### End-to-End Walkthrough: Transaction Ingestion, Behavioral K-Means Clustering, and KNN Purchase Affordability Classification
 
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
@@ -38,7 +38,7 @@ def create_finwise_ml_notebook() -> nbf.NotebookNode:
 
 ## Executive Overview & Pipeline Objectives
 
-FinWise AI is an intelligent personal finance platform designed to replace generic budgeting rules with personalized, machine-learning-driven financial decision assistance. Rather than relying on rigid, one-size-fits-all heuristics (such as the standard 50/30/20 rule), the application derives behavioral patterns directly from historical user transactions and models purchase affordability under uncertainty.
+FinSight AI is an intelligent personal finance platform designed to replace generic budgeting rules with personalized, machine-learning-driven financial decision assistance. Rather than relying on rigid, one-size-fits-all heuristics (such as the standard 50/30/20 rule), the application derives behavioral patterns directly from historical user transactions and models purchase affordability under uncertainty.
 
 This interactive demonstration notebook walks through the complete Machine Learning lifecycle across three core modules:
 
@@ -157,7 +157,7 @@ plt.rcParams.update({
     "grid.alpha": 0.7,
 })
 
-# Curated FinWise AI aesthetic color palette
+# Curated FinSight AI aesthetic color palette
 PALETTE = {
     "primary": "#0F766E",       # Deep Emerald Teal
     "secondary": "#10B981",     # Vibrant Mint
@@ -179,7 +179,7 @@ try:
     from utils.data_loader import DEFAULT_DATA_PATH, load_transactions
     from models.purchase_features import PURCHASE_FEATURE_COLUMNS, CATEGORY_IMPACT_WEIGHTS
     from models.spending_clustering import CLUSTER_FEATURES, PROFILE_NAMES
-    print("✓ Successfully loaded FinWise AI native Python modules from project workspace.")
+    print("✓ Successfully loaded FinSight AI native Python modules from project workspace.")
     REPO_AVAILABLE = True
 except ImportError:
     print("ℹ Running in standalone / isolated environment: initializing robust embedded domain fallbacks.")
@@ -214,7 +214,7 @@ print(f"✓ NumPy: {np.__version__} | Pandas: {pd.__version__} | Matplotlib | Sc
 
 Financial ledgers present unique preprocessing challenges: monetary inflows and outflows span orders of magnitude (from a $3.50 coffee to a $1,800 rent check), while dates and categories define structured temporal and semantic groupings.
 
-The FinWise canonical transaction ledger adheres to a 5-column atomic schema:
+The FinSight canonical transaction ledger adheres to a 5-column atomic schema:
 
 | Column Name | Data Type | Permitted Values / Constraints | Financial Meaning |
 | :--- | :--- | :--- | :--- |
@@ -385,7 +385,7 @@ axes[1].set_ylabel("Category")
 axes[1].set_xlim(0, cat_totals.max() * 1.25)
 axes[1].xaxis.set_major_formatter(ticker.StrMethodFormatter("${x:,.0f}"))
 
-plt.suptitle("Exploratory Ledger Analysis — FinWise AI Transaction Pipeline", y=1.03, fontsize=14)
+plt.suptitle("Exploratory Ledger Analysis — FinSight AI Transaction Pipeline", y=1.03, fontsize=14)
 plt.tight_layout()
 plt.show()
 """
@@ -460,7 +460,7 @@ display(transformed_df.head(5).round(3))
 
 Individual transaction rows are too granular to model persistent human financial behavior. A single grocery trip does not signify reckless spending; rather, an individual's financial lifestyle manifests over monthly aggregations.
 
-FinWise AI transforms raw transaction streams into **6-dimensional monthly behavioral vectors**:
+FinSight AI transforms raw transaction streams into **6-dimensional monthly behavioral vectors**:
 
 1. **Transaction Frequency ($N$):** Count of transaction events per calendar month (activity velocity).
 2. **Average Transaction Amount ($\\mu$):** Mean purchase cost (consumption scale).
@@ -657,7 +657,7 @@ cluster_labels = kmeans_final.fit_predict(X_cluster)
 
 # 2. Dynamic Centroid Ranking:
 # Unsupervised K-Means cluster IDs (0, 1, 2) have random arbitrary assignments upon initialization.
-# FinWise AI dynamically orders clusters based on financial consumer strain score:
+# FinSight AI dynamically orders clusters based on financial consumer strain score:
 # Score = 0.50 * scaled_burn_rate + 0.35 * scaled_discretionary - 0.45 * scaled_savings
 raw_centroids = kmeans_final.cluster_centers_
 burn_idx = CLUSTER_FEATURES.index("monthly_burn_rate")
@@ -779,7 +779,7 @@ plt.show()
 
 When a user considers a discretionary or unexpected purchase (e.g., a $\\$450$ laptop repair or $\\$280$ flight ticket), they face a multi-dimensional constraint problem. Evaluating affordability requires examining not merely their bank balance today, but their cash burn velocity, days remaining until next month's salary, near-term savings goal deadlines, and behavioral archetype.
 
-FinWise AI formulates this as a 4-class supervised classification problem:
+FinSight AI formulates this as a 4-class supervised classification problem:
 
 | Class Label | Risk Tier | Decision Definition & Guidance |
 | :--- | :--- | :--- |
@@ -790,7 +790,7 @@ FinWise AI formulates this as a 4-class supervised classification problem:
 
 ### Distance-Weighted K-Nearest Neighbors Formulation
 
-Standard $k$-NN assigns labels based on an unweighted majority vote among the $k$ closest training points. In financial decision boundaries, this can cause misclassifications near borderline regions. FinWise AI employs **Inverse-Distance Weighted KNN**:
+Standard $k$-NN assigns labels based on an unweighted majority vote among the $k$ closest training points. In financial decision boundaries, this can cause misclassifications near borderline regions. FinSight AI employs **Inverse-Distance Weighted KNN**:
 
 $$w_i = \\frac{1}{d(\\mathbf{x}, \\mathbf{x}_i) + \\epsilon}$$
 
@@ -1145,7 +1145,7 @@ for spine in axes[0].spines.values():
     spine.set_linewidth(2.5)
 
 card_text = (
-    f"FINWISE AI RECOMMENDATION\\n\\n"
+    f"FINSIGHT AI RECOMMENDATION\\n\\n"
     f"Verdict: {predicted_class.upper()}\\n"
     f"Status: {badge_text}\\n"
     f"Risk Tier: {risk_level}\\n"
@@ -1202,7 +1202,7 @@ print(f"Prediction Complete: {predicted_class} (Confidence: {confidence:.1%}, Ri
 
 ### Q&A
 
-**Q1: Why does FinWise AI combine unsupervised clustering with supervised classification rather than relying purely on one model?**  
+**Q1: Why does FinSight AI combine unsupervised clustering with supervised classification rather than relying purely on one model?**  
 *Answer:* A user's financial capacity cannot be captured solely by static instantaneous numbers. A $\\$450$ purchase has vastly different implications for someone who consistently retains $45\\%$ of their income (*Light Consumer*) versus someone living with high cash burn and negative savings (*Heavy Consumer*). By first uncovering the user's longitudinal behavioral cluster and feeding that archetype as a feature into the KNN classifier, the model conditions its purchase verdict on the user's authentic spending habits.
 
 **Q2: Why is inverse-distance weighting ($w_i = 1/d$) superior to uniform majority voting in K-Nearest Neighbors for financial classification?**  
@@ -1233,8 +1233,8 @@ print(f"Prediction Complete: {predicted_class} (Confidence: {confidence:.1%}, Ri
 
 
 def main():
-    print("Building FinWise AI Machine Learning Demonstration Notebook...")
-    notebook = create_finwise_ml_notebook()
+    print("Building FinSight AI Machine Learning Demonstration Notebook...")
+    notebook = create_finsight_ml_notebook()
     output_path = Path("ml_pipeline_demo.ipynb").resolve()
     
     print("Executing notebook end-to-end via NotebookClient to capture all cell outputs and plots...")

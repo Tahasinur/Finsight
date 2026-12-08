@@ -13,7 +13,7 @@ from utils.calculations import format_currency, monthly_financial_metrics, trans
 
 
 def render(frame: pd.DataFrame) -> None:
-    st.title("Smart Budget Helper")
+    st.title("Budget Helper")
     st.caption("Search for a monthly plan that covers your minimums and makes room for priorities.")
     st.info(
         "Enter net spendable monthly income. Existing category targets are prefilled from the latest transaction month; debt and reserve targets require your input if they are not recorded in the ledger."

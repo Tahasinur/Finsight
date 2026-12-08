@@ -1,10 +1,12 @@
-# FinWise AI
+# FinSight AI
 
-FinWise AI is a university AI laboratory project for personal finance workflows. It includes a public landing page, local account registration and sign-in, per-account profiles and ledgers, data processing, a transaction-backed dashboard, K-Means spending profiles, supervised purchase-risk demos, a CSP budget optimizer, an IF-THEN rule engine, A* goal planning, and integrated guidance.
+FinSight AI is a university AI laboratory project for personal finance workflows. It includes a public landing page, local account registration and sign-in, per-account profiles and ledgers, data processing, a transaction-backed dashboard, K-Means spending profiles, supervised purchase-risk demos, a CSP budget optimizer, an IF-THEN rule engine, A* goal planning, and integrated guidance.
 
 ## Run locally
 
 Python 3.10 or newer is required.
+
+This branch holds the Streamlit version of FinSight. The React + FastAPI version lives on the `FinSight_React+FastApi` branch.
 
 ```powershell
 python -m venv .venv
@@ -19,12 +21,36 @@ To run the automated test suite:
 pytest tests/ -v
 ```
 
-To bootstrap an administrator, set `FINWISE_ADMIN_EMAIL` before registering that email, for example `$env:FINWISE_ADMIN_EMAIL = 'admin@example.com'` in PowerShell. Public registration cannot choose an admin role.
+To bootstrap an administrator, set `FINSIGHT_ADMIN_EMAIL` before registering that email, for example `$env:FINSIGHT_ADMIN_EMAIL = 'admin@example.com'` in PowerShell. Public registration cannot choose an admin role.
 
 On macOS or Linux, activate the environment with `source .venv/bin/activate`.
 
+## App pages
+
+The sidebar groups every page into sections (`app.py`, `WORKSPACE_PAGES`). Pages are also reachable by deep link: `?nav=<slug>`.
+
+| Section | Page | Slug | Status |
+|---|---|---|---|
+| Workspace | Overview | `overview` | Ledger-backed snapshot with a Month / 30 days / Year switcher (`?period=Month\|30days\|Year`) |
+| Workspace | Transactions | `transactions` | Ledger CRUD, filters, CSV import/export |
+| Workspace | Clean My Data | `data` | Preprocessing walkthrough (imputation, encoding, scaling, monthly features) |
+| Insights | Spending Profile | `spending` | Segment model not connected yet (placeholder); ledger month-by-month K-Means pattern |
+| Insights | Risk Score | `risk` | Model not connected yet (placeholder); collects card history and shows the model's input features |
+| Insights | Unusual Transactions | `unusual` | Model not connected yet (placeholder); transparent repeat-payment rule check |
+| Insights | Smart Categorization | `categorize` | Model not connected yet (placeholder); shows how the ledger is categorized |
+| Plan & decide | Should I Buy This? | `buy` | Demo purchase classifier + affordability |
+| Plan & decide | Budget Helper | `budget` | CSP budget search |
+| Plan & decide | Money Rules | `rules` | Rule engine |
+| Plan & decide | Goals | `goals` | A* goal planner |
+| FinSight AI | FinSight AI | `ai` | Brief combining the latest tool runs |
+| Account | Settings / Profile | `settings`, `profile` | Preferences, categories, data export, account |
+| Admin | Admin Console / Model Evaluation | `admin`, `model-evaluation` | Administrators only |
+
+The SQLite database location is set once in `utils/paths.py` (`AUTH_DB_FILENAME`).
+
 ## Project layout
 
+- `services/`: Framework-free logic used by the Streamlit pages (ledger summaries, CSV mapping, advisors).
 - `app.py`: Streamlit entry point, public/authenticated routing, session invalidation on logout, and shared styling.
 - `pages/`: Landing/auth screens, account profile, transaction management, preprocessing, dashboard, ML advisors, optimization, planning, evaluation, and integrated guidance.
 - `utils/auth.py`: SQLite user stores, PBKDF2 password hashing, brute-force rate-limiting, custom category management, rule thresholds, and user data export/cleanup.
@@ -70,6 +96,19 @@ Supported base income categories are Salary, Freelance, Investment, Gift, Loan, 
 - Emergency reserve balances, debt payments, opening bank balances, and goal savings are not reliably identifiable from raw transactions; related page inputs must be entered by the user.
 - Monthly burn rate extrapolates the trailing seven-calendar-day average through the latest recorded transaction date.
 - Integrated Guidance combines completed module runs for the current Streamlit session. It flags outputs as stale when the transaction ledger changes.
+
+## Future work: more stakeholder roles
+
+FinSight has two roles today: `user` (a personal account) and `admin` (Admin Console and Model Evaluation). Other stakeholders are planned but not built:
+
+| Role | What it would allow |
+|---|---|
+| Financial advisor | Read-only access to the ledgers and plans of clients who invite them, with notes on them |
+| Data scientist / model owner | Model Evaluation, datasets and model status, without user management or access to people's ledgers |
+| Support / operator | Account lookup, lockouts and password resets, without seeing financial data |
+| Household / shared account | Several people sharing one ledger and its goals, each with their own login |
+
+Adding one means widening the role constraint in `utils/auth.py` (`role IN ('user', 'admin')`), adding a matching access check, and adding its sidebar section in `app.py`.
 
 ## Security, Accounts and privacy
 

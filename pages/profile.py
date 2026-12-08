@@ -1,5 +1,6 @@
 """Account profile details and profile-picture management."""
 
+import html
 import streamlit as st
 
 from utils.auth import (
@@ -14,7 +15,7 @@ from utils.auth import (
 
 
 def render(frame) -> None:
-    st.title("My Profile")
+    st.title("Profile")
     user_id = st.session_state.get("user_id")
     profile = get_user_by_id(user_id) if user_id else None
     if profile is None:
@@ -29,7 +30,9 @@ def render(frame) -> None:
         else:
             initial = profile["display_name"][:1].upper()
             st.markdown(
-                f"<div class='profile-initial'>{initial}</div>",
+                "<div style='width:112px;height:112px;border-radius:50%;background:#0D5C4E;color:#FFFFFF;"
+                "display:flex;align-items:center;justify-content:center;font:800 44px Manrope,sans-serif;'>"
+                f"{html.escape(initial)}</div>",
                 unsafe_allow_html=True,
             )
     with account_col:
@@ -122,9 +125,9 @@ def render(frame) -> None:
         st.download_button(
             "Download my data",
             data=archive,
-            file_name="finwise_my_data.zip",
+            file_name="finsight_my_data.zip",
             mime="application/zip",
             type="primary",
         )
 
-    st.caption("Your account data remains local to this FinWise installation.")
+    st.caption("Your account data remains local to this FinSight installation.")

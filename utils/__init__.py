@@ -1,1 +1,1 @@
-"""Shared data and presentation utilities for FinWise AI."""
+"""Shared data and presentation utilities for FinSight AI."""

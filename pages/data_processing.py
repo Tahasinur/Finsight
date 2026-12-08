@@ -34,7 +34,7 @@ def render(frame: pd.DataFrame) -> None:
             f'<span style="flex:0 0 auto;color:{color};font-weight:700;font-size:13px;">{stage}</span>'
         )
     st.markdown(
-        '<div style="display:flex;align-items:center;gap:10px;overflow-x:auto;white-space:nowrap;'
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:6px;'
         'padding:10px 0;">' + "".join(flow_items) + "</div>",
         unsafe_allow_html=True,
     )

@@ -24,7 +24,7 @@ import pandas as pd
 from PIL import Image, ImageOps
 
 
-AUTH_DB_PATH = Path(__file__).resolve().parents[1] / "data" / "finwise_users.sqlite3"
+from utils.paths import AUTH_DB_PATH  # noqa: E402  (single source for the DB location)
 PASSWORD_ITERATIONS = 310_000
 MAX_AVATAR_BYTES = 5 * 1024 * 1024
 SUPPORTED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -305,7 +305,7 @@ def register_user(
     user_id = str(uuid4())
     salt = secrets.token_bytes(16)
     password_hash = _hash_password(password, salt)
-    bootstrap_email = os.environ.get("FINWISE_ADMIN_EMAIL", "").strip().casefold()
+    bootstrap_email = os.environ.get("FINSIGHT_ADMIN_EMAIL", "").strip().casefold()
     role = "admin" if bootstrap_email and normalized_email == bootstrap_email else "user"
     path = Path(db_path)
     initialize_auth_store(path)
@@ -355,7 +355,7 @@ def authenticate_user(email: str, password: str, db_path: str | Path = AUTH_DB_P
     # Clear attempts on successful authentication
     clear_login_attempts(normalized_email, path)
 
-    bootstrap_email = os.environ.get("FINWISE_ADMIN_EMAIL", "").strip().casefold()
+    bootstrap_email = os.environ.get("FINSIGHT_ADMIN_EMAIL", "").strip().casefold()
     if bootstrap_email and normalized_email == bootstrap_email and row["role"] != "admin":
         with _connect(path) as connection:
             connection.execute("UPDATE users SET role = 'admin' WHERE user_id = ?", (row["user_id"],))
@@ -619,7 +619,7 @@ def save_user_preferences(
     current_prefs = get_user_preferences(user["user_id"], db_path)
     period = dashboard_period if dashboard_period is not None else current_prefs["dashboard_period"]
     balance = float(initial_balance) if initial_balance is not None else current_prefs["initial_balance"]
-    if period not in {"This month", "Last 30 days", "Custom"}:
+    if period not in {"This month", "Last 30 days", "Year to date", "Custom"}:
         raise ValueError("Choose a supported dashboard period.")
     if not isfinite(balance) or balance < 0:
         raise ValueError("Starting balance must be a finite, nonnegative amount.")

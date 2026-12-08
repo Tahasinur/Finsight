@@ -89,9 +89,9 @@ def test_duplicate_email_rejected(test_db):
 
 
 def test_admin_bootstrapping_via_env(test_db, monkeypatch):
-    """When FINWISE_ADMIN_EMAIL matches, registered user gets role='admin'."""
+    """When FINSIGHT_ADMIN_EMAIL matches, registered user gets role='admin'."""
     admin_email = "boss@example.com"
-    monkeypatch.setenv("FINWISE_ADMIN_EMAIL", admin_email)
+    monkeypatch.setenv("FINSIGHT_ADMIN_EMAIL", admin_email)
 
     admin_user = register_user(admin_email, "Admin Boss", "AdminPassword123!", db_path=test_db)
     assert admin_user["role"] == "admin"

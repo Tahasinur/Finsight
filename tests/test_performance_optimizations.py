@@ -92,7 +92,7 @@ def test_data_loader_pagination_sqlite_and_csv(auth_db):
 
 
 def test_batch_sql_user_summaries_and_stats(auth_db, monkeypatch):
-    monkeypatch.setenv("FINWISE_ADMIN_EMAIL", "admin@example.com")
+    monkeypatch.setenv("FINSIGHT_ADMIN_EMAIL", "admin@example.com")
     admin = register_user("admin@example.com", "Admin", "AdminPass123!", db_path=auth_db)
     user1 = register_user("user1@example.com", "User 1", "UserPass123!", db_path=auth_db)
     user2 = register_user("user2@example.com", "User 2", "UserPass123!", db_path=auth_db)

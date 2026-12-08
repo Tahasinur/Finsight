@@ -3,6 +3,7 @@
 from calendar import monthrange
 from datetime import date
 
+import html
 import pandas as pd
 import streamlit as st
 
@@ -47,7 +48,11 @@ def render(frame: pd.DataFrame) -> None:
     context_cols[0].metric("Recorded monthly income", format_currency(monthly_income))
     context_cols[1].metric("Recorded monthly spending", format_currency(monthly_expenses))
     context_cols[2].metric("Recorded savings rate", f"{savings_rate:.1%}")
-    context_cols[3].metric("Spending pattern", consumer_type)
+    context_cols[3].markdown(
+        "<div style='font-size:14px;color:#475569;margin-bottom:4px;'>Spending pattern</div>"
+        f"<div style='font:700 22px Manrope,sans-serif;color:#0F172A;line-height:1.25;'>{html.escape(str(consumer_type))}</div>",
+        unsafe_allow_html=True,
+    )
     if consumer_error:
         st.caption(consumer_error)
     today = date.today()

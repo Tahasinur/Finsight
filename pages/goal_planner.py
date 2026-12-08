@@ -12,7 +12,7 @@ from utils.calculations import format_currency, monthly_financial_metrics, trans
 
 
 def render(frame: pd.DataFrame) -> None:
-    st.title("Goal Pathfinder")
+    st.title("Goals")
     st.caption("Choose a goal and see a monthly saving route that fits your limit and target date.")
 
     monthly = monthly_financial_metrics(frame)

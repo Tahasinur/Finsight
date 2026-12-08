@@ -122,7 +122,7 @@ def render(user: dict, own_frame: pd.DataFrame, own_store_path: str | Path) -> N
         st.download_button(
             "Download example transactions",
             data=DEFAULT_DATA_PATH.read_bytes(),
-            file_name="finwise_example_transactions.csv",
+            file_name="finsight_example_transactions.csv",
             mime="text/csv",
         )
     with model_col:
@@ -133,12 +133,12 @@ def render(user: dict, own_frame: pd.DataFrame, own_store_path: str | Path) -> N
             st.download_button(
                 "Download synthetic training data",
                 data=SYNTHETIC_DATASET_PATH.read_bytes(),
-                file_name="finwise_synthetic_purchase_training.csv",
+                file_name="finsight_synthetic_purchase_training.csv",
                 mime="text/csv",
             )
         else:
             st.info("Synthetic training data is generated the first time the purchase models load.")
 
     with st.expander("Admin role setup"):
-        st.write("Set FINWISE_ADMIN_EMAIL before registering the bootstrap administrator. Existing accounts can be granted the role by setting this value and signing in with that email. Never expose an admin-creation control to public registration.")
-        st.code("$env:FINWISE_ADMIN_EMAIL = 'admin@example.com'", language="powershell")
+        st.write("Set FINSIGHT_ADMIN_EMAIL before registering the bootstrap administrator. Existing accounts can be granted the role by setting this value and signing in with that email. Never expose an admin-creation control to public registration.")
+        st.code("$env:FINSIGHT_ADMIN_EMAIL = 'admin@example.com'", language="powershell")

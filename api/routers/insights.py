@@ -236,9 +236,11 @@ class SuggestBody(BaseModel):
 @router.post("/insights/categorization/suggest")
 def suggest_category(body: SuggestBody, session: Session = Depends(current_session)) -> dict:
     kind = "income" if body.type.strip().lower() == "income" else "expense"
-    predictions = ml_models.suggest_categories(session.artifacts_dir, [body.description], [kind])
+    predictions = ml_models.suggest_with_history(session.artifacts_dir, session.ledger(), [body.description], [kind])
     if predictions is None:
         return {"model_connected": False, "suggestion": None, "message": "No suggestion yet: the categorization model is not trained. Run: python -m ml.train"}
-    label, confidence = predictions[0]
+    label, confidence, source = predictions[0]
+    if not label:
+        return {"model_connected": False, "suggestion": None, "message": "No suggestion yet: the categorization model is not trained. Run: python -m ml.train"}
     usable = ml_models.usable_category(label, kind, get_user_categories(session.user_id, session.db_path))
-    return {"model_connected": True, "suggestion": usable or label, "confidence": confidence, "is_new_category": usable is None}
+    return {"model_connected": True, "suggestion": usable or label, "confidence": confidence, "source": source, "is_new_category": usable is None}

@@ -35,7 +35,7 @@ export function SmartCategorization() {
   const client = useQueryClient();
   const suggest = useMutation({
     mutationFn: () =>
-      api.post<{ suggestion: string | null; confidence?: number; is_new_category?: boolean; message?: string }>("/insights/categorization/suggest", { description, type: kind }),
+      api.post<{ suggestion: string | null; confidence?: number; source?: string; is_new_category?: boolean; message?: string }>("/insights/categorization/suggest", { description, type: kind }),
   });
   // Accepting a suggestion edits that one transaction, creating the category first if the account lacks it.
   const apply = useMutation({
@@ -89,7 +89,7 @@ export function SmartCategorization() {
           {suggest.data &&
             (suggest.data.suggestion ? (
               <Notice kind="success">
-                Suggested category: <b>{suggest.data.suggestion}</b> · {percent(suggest.data.confidence, 0)} confident
+                Suggested category: <b>{suggest.data.suggestion}</b> · {percent(suggest.data.confidence, 0)} confident{suggest.data.source === "your history" ? ", from how you categorised this merchant before" : ""}
                 {suggest.data.is_new_category ? " (not one of your categories yet)" : ""}
               </Notice>
             ) : (

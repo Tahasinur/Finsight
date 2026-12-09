@@ -127,13 +127,13 @@ async def _read_csv(upload: UploadFile) -> tuple[bytes, pd.DataFrame]:
 
 def _model_categories(mapped: pd.DataFrame, session: Session) -> int:
     """Replace keyword guesses with the text classifier where it is confident. Returns how many."""
-    predictions = ml_models.suggest_categories(session.artifacts_dir, mapped["description"].tolist(), mapped["type"].tolist())
+    predictions = ml_models.suggest_with_history(session.artifacts_dir, session.ledger(), mapped["description"].tolist(), mapped["type"].tolist())
     if predictions is None:
         return 0
     allowed = get_user_categories(session.user_id, session.db_path)
     used = 0
-    for index, kind, (label, confidence) in zip(mapped.index, mapped["type"], predictions):
-        category = ml_models.usable_category(label, kind, allowed)
+    for index, kind, (label, confidence, _source) in zip(mapped.index, mapped["type"], predictions):
+        category = ml_models.usable_category(label, kind, allowed) if label else None
         if category and confidence >= 0.6:
             mapped.at[index, "category"] = category
             used += 1

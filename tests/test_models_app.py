@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -170,6 +171,8 @@ def test_model_lab_is_admin_only(tmp_path, artifacts, monkeypatch):
         lab = client.get("/api/admin/model-lab").json()
         assert lab["risk"]["quick"] and lab["categorizer"]["real_test"] is None and lab["anomaly"]["evaluation"]
         assert lab["clustering"] is None
+        shap = lab["risk"]["shap"]
+        assert set(shap) == set(lab["risk"]["permutation"]) and all(len(rows) > 3 for rows in shap.values())
 
 
 def test_sessions_are_revoked_server_side(tmp_path):
@@ -219,3 +222,27 @@ def test_figures_are_admin_only_and_cannot_escape_their_folder(tmp_path, artifac
         assert ok.status_code == 200 and ok.headers["content-type"] == "image/png"
         for bad in ["/api/admin/figures/risk/..%2Fmodel.joblib", "/api/admin/figures/risk/model.joblib", "/api/admin/figures/other/roc.png", "/api/admin/figures/risk/nope.png"]:
             assert client.get(bad).status_code == 404, bad
+
+
+def test_categoriser_learns_from_a_real_ledger_and_reports_on_unseen_merchants(tmp_path):
+    names = {"Food": ["tesco", "aldi", "lidl", "kfc", "subway", "costa", "greggs", "asda", "spar", "coop"], "Transportation": ["uber", "shell", "trainline", "bp", "lyft", "metro", "parking", "esso", "arriva", "tfl"]}
+    frame = pd.DataFrame([{"text": model_text(f"{n} store {i}", "expense"), "category": c} for c, ns in names.items() for n in ns for i in range(10)])
+    real = pd.DataFrame([{"text": model_text(f"{n} gb london", "expense"), "category": c} for c, ns in names.items() for n in ns for _ in range(4)])
+    metrics = train_categorizer(frame, real, tmp_path, quick=True, log=lambda *_: None)
+    assert metrics["real_test"]["rows"] + metrics["real_train_rows"] == len(real)
+    assert metrics["real_baseline"] is not None and metrics["real_weight"] in (0, 1, 3)
+
+
+def test_a_persons_own_history_beats_the_model():
+    ledger = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2026-01-01"] * 4),
+            "type": ["expense"] * 4,
+            "category": ["Entertainment"] * 3 + ["Food"],
+            "amount": [5.0] * 4,
+            "description": ["Corner Cafe 12", "Corner Cafe 77", "corner cafe", "Other Place"],
+        }
+    )
+    got = ml_models.suggest_with_history(Path("nowhere"), ledger, ["CORNER CAFE 9", "Other Place"], ["expense", "expense"])
+    assert got[0][2] == "your history" and got[0][0] == "Entertainment"
+    assert got[1][2] == "none"  # seen once only, and no model trained here

@@ -146,6 +146,42 @@ def suggest_categories(artifacts_dir: Path, descriptions: list[str], types: list
     return predict_categories(bundle, descriptions, types)
 
 
+def history_categories(ledger: pd.DataFrame) -> dict[str, tuple[str, float, int]]:
+    """For each merchant in the ledger: its usual category, how consistent that is, and how many payments."""
+    from ml.text_data import merchant_key
+    from services.ledger import needs_review
+
+    if ledger.empty or "description" not in ledger:
+        return {}
+    labelled = ledger.loc[~needs_review(ledger["category"]) & (ledger["description"].fillna("").astype(str).str.strip() != "")]
+    table: dict[str, tuple[str, float, int]] = {}
+    keys = labelled["description"].astype(str).map(merchant_key)
+    for (key, kind), group in labelled.groupby([keys, labelled["type"]]):
+        counts = group["category"].value_counts()
+        table[f"{kind}|{key}"] = (str(counts.index[0]), float(counts.iloc[0] / counts.sum()), int(counts.sum()))
+    return table
+
+
+def suggest_with_history(artifacts_dir: Path, ledger: pd.DataFrame, descriptions: list[str], types: list[str]) -> list[tuple[str, float, str]] | None:
+    """(category, confidence, source) for each description: the person's own habit first, then the model."""
+    from ml.text_data import merchant_key
+
+    model = suggest_categories(artifacts_dir, descriptions, types)
+    history = history_categories(ledger)
+    if model is None and not history:
+        return None
+    out = []
+    for position, (description, kind) in enumerate(zip(descriptions, types)):
+        known = history.get(f"{kind}|{merchant_key(description)}")
+        if known and known[2] >= 2 and known[1] >= 0.8:
+            out.append((known[0], known[1], "your history"))
+        elif model is not None:
+            out.append((model[position][0], model[position][1], "model"))
+        else:
+            out.append(("", 0.0, "none"))
+    return out
+
+
 def usable_category(label: str, transaction_type: str, allowed: dict[str, list[str]]) -> str | None:
     """The account's own category for a model label, or None if it has no equivalent."""
     options = allowed.get(transaction_type, [])

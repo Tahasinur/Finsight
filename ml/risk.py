@@ -334,30 +334,39 @@ def curves(y: np.ndarray, probability: np.ndarray) -> dict:
     }
 
 
-def explain(models: dict, final, boosting: Pipeline, X_test: pd.DataFrame, y_test: pd.Series, seed: int, quick: bool, log=print) -> dict:
-    """Permutation importance for every model; SHAP values for the tuned boosting model."""
+def explain(models: dict, final, X_train: pd.DataFrame, X_test: pd.DataFrame, y_test: pd.Series, seed: int, quick: bool, log=print) -> dict:
+    """Permutation importance and SHAP values for every model, in terms of the model's own inputs.
+
+    SHAP uses the same model-agnostic (permutation) explainer for every model, with the training
+    rows as the reference, so the numbers can be compared across models.
+    """
+    import shap
+
     size = min(len(X_test), 300 if quick else 1500)
     rows = np.random.default_rng(seed).choice(len(X_test), size, replace=False)
     Xs, ys = X_test.iloc[rows], y_test.iloc[rows]
-    permutation = {}
-    for name, estimator in {**{n: m for n, (_, m) in models.items() if not n.startswith("Dummy")}, "Final (calibrated)": final}.items():
+    shap_rows = 40 if quick else 100
+    reference = X_train.sample(min(len(X_train), 50), random_state=seed)
+    columns = list(X_test.columns)
+    permutation, shap_values = {}, {}
+    everything = {**{name: estimator for name, (_, estimator) in models.items() if not name.startswith("Dummy")}, "Final (calibrated)": final}
+    for name, estimator in everything.items():
         result = permutation_importance(estimator, Xs, ys, scoring="roc_auc", n_repeats=2 if quick else 3, random_state=seed, n_jobs=-1)
         order = np.argsort(result.importances_mean)[::-1][:12]
-        permutation[name] = [{"feature": X_test.columns[i], "importance": float(result.importances_mean[i])} for i in order]
-        log(f"  permutation importance: {name}")
+        permutation[name] = [{"feature": columns[i], "importance": float(result.importances_mean[i])} for i in order]
 
-    import shap
+        def predict(values, estimator=estimator):
+            frame = pd.DataFrame(values, columns=columns)
+            frame["EDUCATION"] = frame["EDUCATION"].round().astype(int)
+            return estimator.predict_proba(frame)[:, 1]
 
-    prep, model = boosting.named_steps["preprocess"], boosting.named_steps["model"]
-    transformed = prep.transform(Xs)
-    names = [str(n) for n in prep.get_feature_names_out()]
-    values = np.asarray(shap.TreeExplainer(model).shap_values(transformed))
-    strength = np.abs(values).mean(axis=0)
-    order = np.argsort(strength)[::-1][:15]
-    return {
-        "permutation": permutation,
-        "shap": {"model": "Gradient boosting (Optuna)", "rows": int(size), "values": [{"feature": names[i], "importance": float(strength[i])} for i in order]},
-    }
+        explainer = shap.Explainer(predict, shap.maskers.Independent(reference.to_numpy(dtype=float), max_samples=len(reference)), algorithm="permutation")
+        values = np.asarray(explainer(Xs.iloc[:shap_rows].to_numpy(dtype=float), max_evals=2 * len(columns) + 1).values)
+        strength = np.abs(values).mean(axis=0)
+        order = np.argsort(strength)[::-1][:15]
+        shap_values[name] = [{"feature": columns[i], "importance": float(strength[i])} for i in order]
+        log(f"  explained: {name}")
+    return {"permutation": permutation, "shap": shap_values, "shap_rows": int(shap_rows)}
 
 
 def save_figures(metrics: dict, out_dir: Path) -> None:
@@ -422,7 +431,7 @@ def train_risk(raw: pd.DataFrame, out_dir: Path, split_path: Path | None = None,
     final_scores = test_metrics(y_test.to_numpy(), probability, threshold)
 
     log("Explaining")
-    explanations = explain(fitted, final, fitted["Gradient boosting (Optuna)"][1], X_test, y_test, seed, quick, log)
+    explanations = explain(fitted, final, X_train, X_test, y_test, seed, quick, log)
 
     # Typical (median) values of the training people, for per-person explanations in the app.
     typical = X_train.median(numeric_only=True).to_dict()

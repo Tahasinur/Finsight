@@ -36,7 +36,8 @@ interface Risk {
   confusion_matrix: number[][];
   curves: { roc: Point[]; pr: Point[]; calibration: Point[] };
   permutation: Record<string, Importance[]>;
-  shap: { model: string; rows: number; values: Importance[] };
+  shap: Record<string, Importance[]>;
+  shap_rows: number;
 }
 
 interface Clustering {
@@ -57,6 +58,10 @@ interface Categorizer {
   cv: Row[];
   synthetic_test: { rows: number; accuracy: number; macro_f1: number };
   real_test: { rows: number; accuracy: number; macro_f1: number } | null;
+  real_baseline: { rows: number; accuracy: number; macro_f1: number } | null;
+  real_weight: number;
+  real_train_rows: number;
+  real_weight_cv: Row[];
   real_by_label: Row[];
   real_by_confidence: Row[];
 }
@@ -212,7 +217,7 @@ function RiskTab({ risk }: { risk: Risk }) {
       <Section title="Explanations">
         <div className={ui.actions} style={{ marginBottom: 12 }}>
           <label>
-            <span className="visually-hidden">Model for permutation importance</span>
+            <span className="visually-hidden">Model for the explanations</span>
             <select className={ui.input} value={model} onChange={(e) => setModel(e.target.value)}>
               {Object.keys(risk.permutation).map((name) => (
                 <option key={name}>{name}</option>
@@ -222,7 +227,7 @@ function RiskTab({ risk }: { risk: Risk }) {
         </div>
         <div className={ui.grid2}>
           <Bars title="Permutation importance" subtitle="Drop in test ROC-AUC when a feature is shuffled" values={risk.permutation[model] ?? []} />
-          <Bars title="SHAP" subtitle={`Mean |SHAP value|, ${risk.shap.model}, ${risk.shap.rows.toLocaleString()} test rows`} values={risk.shap.values} />
+          <Bars title="SHAP" subtitle={`Mean |SHAP value| for the same model, ${risk.shap_rows.toLocaleString()} test rows`} values={risk.shap[model] ?? []} />
         </div>
       </Section>
     </>
@@ -271,9 +276,14 @@ function CategoriesTab({ data }: { data: Categorizer }) {
       <div className={ui.grid4}>
         <Metric label="Unseen merchants, accuracy" value={percent(data.synthetic_test.accuracy)} hint={`${data.synthetic_test.rows.toLocaleString()} synthetic rows`} />
         <Metric label="Unseen merchants, macro F1" value={number(data.synthetic_test.macro_f1, 3)} />
-        <Metric label="Real ledger, accuracy" value={data.real_test ? percent(data.real_test.accuracy) : "Not run"} />
+        <Metric label="Real ledger, accuracy" value={data.real_test ? percent(data.real_test.accuracy) : "Not run"} hint={data.real_baseline ? `${percent(data.real_baseline.accuracy)} before learning from real rows` : undefined} />
         <Metric label="Real ledger, macro F1" value={data.real_test ? number(data.real_test.macro_f1, 3) : "Not run"} />
       </div>
+      {data.real_test && (
+        <p className={ui.tableNote} style={{ marginTop: 8 }}>
+          Real ledger: half of its merchants ({data.real_train_rows.toLocaleString()} rows, repeated ×{data.real_weight}) were used to learn the UK bank style; the score is on the other half, whose merchants the model never saw ({data.real_test.rows.toLocaleString()} rows).
+        </p>
+      )}
       {!data.real_test && (
         <div style={{ marginTop: 12 }}>
           <Notice kind="warning">

@@ -15,7 +15,7 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_recall_fscore_support
-from sklearn.model_selection import GroupKFold, cross_validate
+from sklearn.model_selection import GroupKFold, GroupShuffleSplit, cross_validate
 from sklearn.naive_bayes import ComplementNB
 from sklearn.pipeline import FeatureUnion, Pipeline
 
@@ -56,8 +56,8 @@ def _scores(model: Pipeline, frame: pd.DataFrame) -> dict:
 
 
 def real_report(model: Pipeline, real: pd.DataFrame, labels: list[str]) -> dict:
-    """Scores on the real ledger, which played no part in training or model choice."""
-    real_labelled = labelled_only(real)
+    """Scores on held-out real rows: their merchants were not used for training or for any choice."""
+    real_labelled = real
     predicted = model.predict(real_labelled["text"])
     precision, recall, f1, support = precision_recall_fscore_support(real_labelled["category"], predicted, labels=labels, zero_division=0)
     confidence = model.predict_proba(real_labelled["text"]).max(axis=1)
@@ -74,7 +74,22 @@ def real_report(model: Pipeline, real: pd.DataFrame, labels: list[str]) -> dict:
     }
 
 
+REAL_WEIGHTS = [0, 1, 3]  # how many times the real training rows are repeated next to the synthetic ones
+
+
+def _fit(name: str, synthetic: pd.DataFrame, real_train: pd.DataFrame | None, weight: int, seed: int) -> Pipeline:
+    frames = [synthetic] + ([real_train] * weight if real_train is not None and weight else [])
+    data = pd.concat(frames, ignore_index=True)
+    return candidates(seed)[name].fit(data["text"], data["category"])
+
+
 def train_categorizer(synthetic: pd.DataFrame, real: pd.DataFrame | None, out_dir: Path, quick: bool = False, seed: int = RANDOM_SEED, log=print) -> dict:
+    """Train on synthetic descriptions, optionally plus half of a real ledger.
+
+    The real ledger is split by merchant into a development half and a test half. The
+    development half is used to learn from and to choose how much to lean on it (cross-validated
+    by merchant); the test half is scored once, with merchants the model has never seen.
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     if quick and len(synthetic) > 6000:
@@ -97,8 +112,39 @@ def train_categorizer(synthetic: pd.DataFrame, real: pd.DataFrame | None, out_di
         log(f"  CV {name}: macro F1 {cv_rows[-1]['macro_f1_mean']:.4f}")
     chosen = max(cv_rows, key=lambda r: r["macro_f1_mean"])["model"]
 
-    model = candidates(seed)[chosen].fit(train["text"], train["category"])
-    labels = [str(c) for c in model.classes_]
+    real_metrics: dict = {"real_test": None, "real_baseline": None, "real_by_label": [], "real_confusion": [], "real_by_confidence": [], "real_weight_cv": [], "real_weight": 0, "real_train_rows": 0}
+    real_train = None
+    weight = 0
+    if real is not None:
+        labelled = labelled_only(real)
+        splitter = GroupShuffleSplit(n_splits=1, test_size=0.5, random_state=seed)
+        dev_index, test_index = next(splitter.split(labelled, labelled["category"], labelled["text"].map(merchant_key)))
+        real_train, real_test = labelled.iloc[dev_index].reset_index(drop=True), labelled.iloc[test_index].reset_index(drop=True)
+        dev_groups = real_train["text"].map(merchant_key)
+        weight_rows = []
+        for candidate in REAL_WEIGHTS:
+            accuracies = []
+            for fit_index, check_index in GroupKFold(n_splits=3 if quick else 4).split(real_train, real_train["category"], dev_groups):
+                model = _fit(chosen, train, real_train.iloc[fit_index], candidate, seed)
+                check = real_train.iloc[check_index]
+                accuracies.append(accuracy_score(check["category"], model.predict(check["text"])))
+            weight_rows.append({"weight": candidate, "accuracy": float(np.mean(accuracies))})
+            log(f"  real rows x{candidate}: development accuracy {weight_rows[-1]['accuracy']:.3f}")
+        weight = max(weight_rows, key=lambda r: r["accuracy"])["weight"]
+        baseline = _fit(chosen, train, None, 0, seed)
+        model = _fit(chosen, train, real_train, weight, seed)
+        labels = [str(c) for c in model.classes_]
+        real_metrics = {
+            **real_report(model, real_test, labels),
+            "real_baseline": _scores(baseline, real_test),
+            "real_weight_cv": weight_rows,
+            "real_weight": int(weight),
+            "real_train_rows": int(len(real_train)),
+        }
+    else:
+        model = _fit(chosen, train, None, 0, seed)
+        labels = [str(c) for c in model.classes_]
+
     metrics = {
         "quick": quick,
         "chosen_model": chosen,
@@ -106,7 +152,7 @@ def train_categorizer(synthetic: pd.DataFrame, real: pd.DataFrame | None, out_di
         "train_rows": int(len(train)),
         "cv": cv_rows,
         "synthetic_test": _scores(model, test),
-        **(real_report(model, real, labels) if real is not None else {"real_test": None, "real_by_label": [], "real_confusion": [], "real_by_confidence": []}),
+        **real_metrics,
     }
     (out_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
     joblib.dump({"model": model, "chosen_model": chosen, "labels": labels}, out_dir / "model.joblib", compress=3)

@@ -79,6 +79,7 @@ interface Anomaly {
 interface Lab {
   risk: Risk | null;
   clustering: Clustering | null;
+  clustering_accounts: Clustering | null;
   categorizer: Categorizer | null;
   anomaly: Anomaly | null;
 }
@@ -234,7 +235,7 @@ function RiskTab({ risk }: { risk: Risk }) {
   );
 }
 
-function SegmentsTab({ data }: { data: Clustering }) {
+function SegmentsTab({ data, accounts }: { data: Clustering; accounts: Clustering | null }) {
   return (
     <>
       <p className={ui.muted} style={{ marginBottom: 12 }}>
@@ -260,6 +261,14 @@ function SegmentsTab({ data }: { data: Clustering }) {
           ))}
         </div>
       </Section>
+      {accounts && (
+        <Section title="Bank accounts (Berka): research view">
+          <p className={ui.muted} style={{ marginBottom: 12 }}>
+            {accounts.rows.toLocaleString()} real Czech bank accounts clustered on how the account is used (cash, card, transfers, loan payments). Final model: <b>{accounts.final_algorithm}</b> with {accounts.chosen_k[accounts.final_algorithm]} segments. Not applied to your ledger: its bank-specific codes have no clean equivalent in a personal ledger.
+          </p>
+          <DataTable scroll rows={accounts.profiles} columns={[text("name", "Segment"), { key: "size", label: "Accounts", format: "number" }, { key: "share", label: "Share", format: "percent" }, { key: "outflow_to_inflow", label: "Spent of what came in", format: "percent" }, { key: "share_cash", label: "Cash share", format: "percent" }, { key: "share_card", label: "Card share", format: "percent" }, { key: "outcome_rate", label: "Bad loan rate", format: "percent" }]} />
+        </Section>
+      )}
       <Section title="Segment profiles">
         <DataTable rows={data.profiles} columns={[text("name", "Segment"), { key: "size", label: "People", format: "number" }, { key: "utilization_mean", label: "Limit used", format: "percent" }, { key: "payment_ratio", label: "Paid back", format: "percent" }, { key: "late_payment_count", label: "Late months", format: "number" }, { key: "outcome_rate", label: "Defaulted", format: "percent" }]} />
       </Section>
@@ -412,7 +421,7 @@ export function ModelLab() {
   const views: Record<Tab, [{ quick?: boolean } | null, () => ReactNode]> = {
     "Planning tools": [{}, () => <PlanningTab />],
     "Risk Score": [lab.risk, () => <RiskTab risk={lab.risk!} />],
-    Segments: [lab.clustering, () => <SegmentsTab data={lab.clustering!} />],
+    Segments: [lab.clustering, () => <SegmentsTab data={lab.clustering!} accounts={lab.clustering_accounts} />],
     Categories: [lab.categorizer, () => <CategoriesTab data={lab.categorizer!} />],
     "Unusual spend": [lab.anomaly, () => <AnomalyTab data={lab.anomaly!} />],
   };

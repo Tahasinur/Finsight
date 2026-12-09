@@ -109,6 +109,7 @@ def model_lab(session: Session = Depends(admin_session)) -> dict:
         {
             "risk": read("risk", "metrics.json"),
             "clustering": read("clustering", "uci_behaviour_metrics.json"),
+            "clustering_accounts": read("clustering", "berka_profile_metrics.json"),
             "categorizer": read("categorizer", "metrics.json"),
             "anomaly": read("anomaly", "metrics.json"),
         }

@@ -2,7 +2,7 @@
 
 FinSight AI is a university AI laboratory project for personal finance workflows. It includes local accounts, per-account ledgers, data processing, a dashboard, a Risk Score model, spending segments, description categorisation, unusual-spend flags, an affordability check, a CSP budget optimizer, an IF-THEN rule engine, A* goal planning and an admin Model Lab.
 
-**Team:** see [docs/ROADMAP.md](docs/ROADMAP.md) for status and next tasks, and [docs/CHANGELOG.md](docs/CHANGELOG.md) for what changed.
+**Team:** [docs/ROADMAP.md](docs/ROADMAP.md) has the status and next tasks, [docs/CHANGELOG.md](docs/CHANGELOG.md) what changed, [docs/REPORT.md](docs/REPORT.md) the method and results, [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) how to run it for other people and [docs/BUY_ADVISOR.md](docs/BUY_ADVISOR.md) how a purchase verdict is decided.
 
 ## Run locally
 
@@ -56,6 +56,8 @@ To run the automated test suite:
 ```powershell
 pytest tests/ -v
 ```
+
+Frontend tests and type-check: `cd frontend; npm test; npm run typecheck`.
 
 To bootstrap an administrator, set `FINSIGHT_ADMIN_EMAIL` before registering that email, for example `$env:FINSIGHT_ADMIN_EMAIL = 'admin@example.com'` in PowerShell. Public registration cannot choose an admin role.
 

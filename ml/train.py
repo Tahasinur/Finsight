@@ -30,6 +30,14 @@ def run(part: str, out: Path, quick: bool) -> None:
         from ml.clustering import run_uci, summarise
 
         print(summarise(run_uci(out / "clustering")))
+        from ml.berka_data import BERKA_DIR
+
+        if (BERKA_DIR / "trans.csv").is_file() or (BERKA_DIR / "trans.asc").is_file():
+            from ml.clustering import run_berka
+
+            print(summarise(run_berka(out / "clustering")))
+        else:
+            print("  Berka segments skipped: run `python scripts/export_berka.py` first")
     elif part == "categorizer":
         from ml.categorizer import train_categorizer
         from ml.data import DatasetError

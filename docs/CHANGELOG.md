@@ -3,6 +3,43 @@
 What has changed in FinSight AI, newest first. Add an entry here with every push.
 Current status and upcoming work are in [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-09 · Roadmap round: Streamlit retired, stronger models, tests, report
+
+Branch: `feature/ml-models-and-responsive`. Status board: [ROADMAP.md](ROADMAP.md). Results: [REPORT.md](REPORT.md).
+
+### Added
+
+- **Report and notebook:** `docs/REPORT.md` and `notebooks/model_report.ipynb` (built from `artifacts/`, runs top to bottom).
+- **Model Lab:** clustering pictures, a Berka account-segment view, SHAP for every risk model, planning-tool statistics, real-ledger numbers for the categoriser.
+- **Categoriser:** learns from half of a real ledger; the other half, with unseen merchants, is the test. A person's own earlier categories are used first, both in suggestions and on CSV import.
+- **Berka account segments** (`python scripts/export_berka.py`, then `python -m ml.train clusters`).
+- **Frontend tests** (`npm test`, 7 tests) and a **CI workflow** (`.github/workflows/ci.yml`, runs on pull requests).
+- `docs/DEPLOYMENT.md` and `docs/BUY_ADVISOR.md`. The Buy Advisor limits are now named constants.
+
+### Changed
+
+| Item | Before | After |
+|---|---|---|
+| Unusual spend, evaluation ROC-AUC | 0.555 | 0.666 (merchant-novelty and gap features); still weak |
+| Categoriser, real ledger, unseen merchants | 58.3% | 65.9% |
+| SHAP | one model | all 14 |
+
+### Removed
+
+- The Streamlit app (`app.py`, `pages/`, `.streamlit/`), the synthetic purchase classifier and the old demo notebook. The Streamlit version stays on branch `FinSight_streamlit`.
+- `streamlit`, `plotly`, `portalocker` and `seaborn` from the requirements.
+- The database, its profile picture and `__pycache__` files are no longer tracked. **If you pull this branch, git removes your local copy of `data/finwise_users.sqlite3` and the profile picture** if you had not changed them; copy them aside first if you want to keep those accounts. They remain in older commits (see roadmap T16).
+
+### Fixed
+
+- `scripts/export_berka.py` crashed on Windows when printing an arrow character.
+
+### Verification
+
+- 132 backend tests and 7 frontend tests pass; the frontend type-checks and builds.
+- Full `python -m ml.train` run completed; the notebook ran top to bottom.
+- The full pipeline was run twice; only the explanation step changed between runs. Numbers can differ in the third decimal.
+
 ## 2026-12-08 · Trained models in the app, responsive layout, fixes
 
 Branch: `feature/ml-models-and-responsive` (based on `FinSight_React+FastApi`).

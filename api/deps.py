@@ -24,8 +24,13 @@ def _serializer(settings: Settings) -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(settings.secret_key, salt="finsight-session")
 
 
+def issue_token(settings: Settings, user_id: str) -> str:
+    """Signed session token: set as the web cookie, or handed to mobile clients as a bearer token."""
+    return _serializer(settings).dumps({"uid": user_id})
+
+
 def start_session(response: Response, settings: Settings, user_id: str) -> None:
-    token = _serializer(settings).dumps({"uid": user_id})
+    token = issue_token(settings, user_id)
     response.set_cookie(
         SESSION_COOKIE,
         token,
@@ -58,8 +63,19 @@ class Session:
         return load_transactions(user_id=self.user_id, db_path=self.db_path)
 
 
+def _request_token(request: Request) -> str | None:
+    """The browser's session cookie, else an ``Authorization: Bearer`` token (mobile app)."""
+    cookie = request.cookies.get(SESSION_COOKIE)
+    if cookie:
+        return cookie
+    scheme, _, credentials = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() == "bearer" and credentials.strip():
+        return credentials.strip()
+    return None
+
+
 def current_session(request: Request, settings: Settings = Depends(get_settings)) -> Session:
-    token = request.cookies.get(SESSION_COOKIE)
+    token = _request_token(request)
     if not token:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
     try:

@@ -213,3 +213,19 @@ def test_demo_data_loads_for_two_accounts(client):
     second = client.post("/api/settings/demo-data")
     assert second.status_code == 200 and second.json()["ledger_rows"] == first.json()["ledger_rows"]
     assert client.post("/api/settings/demo-data").status_code == 200
+
+
+def test_bearer_token_sign_in(client):
+    _register(client)
+    client.cookies.clear()
+    assert client.post("/api/auth/token", json={"email": "member@finsight.test", "password": "wrong-password"}).status_code == 401
+    response = client.post("/api/auth/token", json={"email": "member@finsight.test", "password": PASSWORD})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["token_type"] == "bearer" and body["user"]["email"] == "member@finsight.test"
+    assert "set-cookie" not in response.headers
+    headers = {"Authorization": f"Bearer {body['token']}"}
+    assert client.get("/api/auth/me", headers=headers).status_code == 200
+    assert client.get("/api/overview", headers=headers).status_code == 200
+    assert client.get("/api/auth/me", headers={"Authorization": "Bearer not-a-valid-token"}).status_code == 401
+    assert client.get("/api/auth/me", headers={"Authorization": f"Basic {body['token']}"}).status_code == 401

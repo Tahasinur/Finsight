@@ -15,6 +15,14 @@ from models.rule_engine import evaluate_financial_rules
 from models.spending_clustering import fit_spending_clusters
 from utils.calculations import format_currency, monthly_financial_metrics, transaction_fingerprint
 
+# Limits for the purchase check. These are common personal-finance rules of thumb, not learned values,
+# and are awaiting team sign-off (docs/BUY_ADVISOR.md explains each one).
+SHARE_OF_BALANCE_WATCH = 0.20  # price above this share of the available balance: watch
+SHARE_OF_BALANCE_FAIL = 1.00  # price above the whole balance: fail
+BUFFER_MONTHS_WATCH = 3.0  # fewer months of recorded spending left afterwards: watch
+BUFFER_MONTHS_FAIL = 1.0  # fewer than this: fail
+EARN_BACK_MONTHS_WATCH = 1.0  # more months of surplus needed to earn the price back: watch
+EARN_BACK_MONTHS_FAIL = 3.0  # more than this: fail
 CLASS_NAMES = ["Strong Yes", "Cautious Yes", "Better Wait", "No"]  # best to worst
 BUDGET_KEYS = [
     "housing",
@@ -166,14 +174,14 @@ def affordability_checks(price: float, balance: float, income: float, expenses: 
     share = price / balance
     add(
         "Share of available balance",
-        "fail" if share > 1 else "warn" if share > 0.2 else "pass",
+        "fail" if share > SHARE_OF_BALANCE_FAIL else "warn" if share > SHARE_OF_BALANCE_WATCH else "pass",
         f"The price is {share:.0%} of your available {format_currency(balance)}.",
     )
     if expenses > 0:
         months = left / expenses
         add(
             "Safety buffer afterwards",
-            "fail" if months < 1 else "warn" if months < 3 else "pass",
+            "fail" if months < BUFFER_MONTHS_FAIL else "warn" if months < BUFFER_MONTHS_WATCH else "pass",
             f"{format_currency(max(left, 0))} would remain, about {max(months, 0):.1f} months of your recorded spending.",
         )
     else:
@@ -182,7 +190,7 @@ def affordability_checks(price: float, balance: float, income: float, expenses: 
         recover = price / surplus
         add(
             "Time to earn it back",
-            "fail" if recover > 3 else "warn" if recover > 1 else "pass",
+            "fail" if recover > EARN_BACK_MONTHS_FAIL else "warn" if recover > EARN_BACK_MONTHS_WATCH else "pass",
             f"Your latest month left {format_currency(surplus)}, so this is {recover:.1f} months of surplus.",
         )
     else:

@@ -20,13 +20,31 @@ from ml.anomaly_data import user_split
 from ml.splits import RANDOM_SEED
 
 MIN_HISTORY = 20
-FEATURES = ["log_amount", "vs_usual", "vs_category", "category_rarity", "merchant_rarity", "days_since_merchant", "weekend"]
+FEATURES = [
+    "log_amount",
+    "vs_usual",
+    "vs_category",
+    "category_rarity",
+    "merchant_rarity",
+    "merchant_count",
+    "category_count",
+    "merchant_once",
+    "days_since_merchant",
+    "gap_before",
+    "gap_after",
+    "weekend",
+]
 FEATURE_REASONS = {
     "log_amount": "the amount itself is out of the ordinary",
     "vs_usual": "it is far from your usual payment size",
     "vs_category": "it is far from what you usually pay in this category",
     "category_rarity": "you rarely spend in this category",
     "merchant_rarity": "you have seldom or never paid this merchant",
+    "merchant_count": "you have seldom or never paid this merchant",
+    "category_count": "you rarely spend in this category",
+    "merchant_once": "this is the only payment to that merchant in your history",
+    "gap_before": "it came after an unusually long or short quiet spell",
+    "gap_after": "it was followed by an unusually long or short quiet spell",
     "days_since_merchant": "the gap since you last paid them is unusual",
     "weekend": "the timing differs from your habit",
 }
@@ -38,7 +56,8 @@ def payment_features(dates: pd.Series, amounts: pd.Series, merchants: pd.Series,
     """One row of features per payment, relative to this person's own history."""
     frame = pd.DataFrame(
         {
-            "date": pd.to_datetime(dates).to_numpy(),
+            # Whole days only: the app's ledger has dates, not times.
+            "date": pd.to_datetime(dates).dt.normalize().to_numpy(),
             "amount": np.asarray(amounts, dtype=float),
             "merchant": merchants.fillna("").astype(str).str.strip().str.casefold().to_numpy(),
             "category": categories.fillna("").astype(str).str.strip().str.casefold().to_numpy(),
@@ -49,6 +68,12 @@ def payment_features(dates: pd.Series, amounts: pd.Series, merchants: pd.Series,
     category_count = frame.groupby("category")["amount"].transform("size")
     merchant_count = frame.groupby("merchant")["amount"].transform("size")
     gap = frame.sort_values("date", kind="stable").groupby("merchant")["date"].diff().dt.days.reindex(frame.index)
+    order = frame["date"].argsort(kind="stable").to_numpy()
+    days = frame["date"].to_numpy()[order]
+    gap_before, gap_after = np.zeros(len(frame)), np.zeros(len(frame))
+    step = np.diff(days).astype("timedelta64[D]").astype(float)
+    gap_before[order[1:]] = step
+    gap_after[order[:-1]] = step
     out = pd.DataFrame(
         {
             "log_amount": log_amount,
@@ -56,6 +81,11 @@ def payment_features(dates: pd.Series, amounts: pd.Series, merchants: pd.Series,
             "vs_category": log_amount - category_median,
             "category_rarity": 1 - category_count / len(frame),
             "merchant_rarity": 1 / merchant_count,
+            "merchant_count": np.log(merchant_count),
+            "category_count": np.log(category_count),
+            "merchant_once": (merchant_count == 1).astype(float),
+            "gap_before": np.log1p(gap_before),
+            "gap_after": np.log1p(gap_after),
             "days_since_merchant": np.log1p(gap.fillna(gap.max() if gap.notna().any() else 0).clip(lower=0)),
             "weekend": (frame["date"].dt.day_of_week >= 5).astype(float),
         }

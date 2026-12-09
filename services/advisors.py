@@ -1,4 +1,4 @@
-"""Planning tools (Should I Buy This?, Budget Helper, Money Rules, Goals, FinSight AI) without Streamlit."""
+"""Planning tools (Should I Buy This?, Budget Helper, Money Rules, Goals, FinSight AI) for the API."""
 
 from __future__ import annotations
 
@@ -10,15 +10,12 @@ import pandas as pd
 
 from models.budget_csp import optimize_budget_csp
 from models.goal_astar import plan_savings_goal
-from models.purchase_classifier import (
-    CATEGORY_IMPACT_WEIGHTS,
-    CLASS_NAMES,
-    simulate_goal_impact,
-)
+from models.purchase_impact import CATEGORY_IMPACT_WEIGHTS, simulate_goal_impact
 from models.rule_engine import evaluate_financial_rules
 from models.spending_clustering import fit_spending_clusters
 from utils.calculations import format_currency, monthly_financial_metrics, transaction_fingerprint
 
+CLASS_NAMES = ["Strong Yes", "Cautious Yes", "Better Wait", "No"]  # best to worst
 BUDGET_KEYS = [
     "housing",
     "food",

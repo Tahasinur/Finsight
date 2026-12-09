@@ -206,3 +206,16 @@ def test_clearing_data_never_opens_the_default_database(tmp_path, monkeypatch):
         assert client.delete("/api/settings/data").status_code == 204
         assert client.get("/api/transactions").json()["transactions"] == []
     assert opened and str(AUTH_DB_PATH) not in opened
+
+
+def test_figures_are_admin_only_and_cannot_escape_their_folder(tmp_path, artifacts, monkeypatch):
+    monkeypatch.setenv("FINSIGHT_ADMIN_EMAIL", "boss@finsight.test")
+    with _client(tmp_path, artifacts) as client:
+        _register(client)
+        assert client.get("/api/admin/figures/risk/roc.png").status_code == 403
+        client.post("/api/auth/logout")
+        _register(client, "boss@finsight.test")
+        ok = client.get("/api/admin/figures/risk/roc.png")
+        assert ok.status_code == 200 and ok.headers["content-type"] == "image/png"
+        for bad in ["/api/admin/figures/risk/..%2Fmodel.joblib", "/api/admin/figures/risk/model.joblib", "/api/admin/figures/other/roc.png", "/api/admin/figures/risk/nope.png"]:
+            assert client.get(bad).status_code == 404, bad

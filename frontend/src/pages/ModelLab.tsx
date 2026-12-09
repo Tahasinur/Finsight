@@ -78,7 +78,7 @@ interface Lab {
   anomaly: Anomaly | null;
 }
 
-const TABS = ["Risk Score", "Segments", "Categories", "Unusual spend"] as const;
+const TABS = ["Risk Score", "Segments", "Categories", "Unusual spend", "Planning tools"] as const;
 type Tab = (typeof TABS)[number];
 
 const decimals = (key: string, label: string): Column<Row> => ({ key, label, render: (r) => (typeof r[key] === "number" ? (r[key] as number).toFixed(3) : "—") });
@@ -242,6 +242,19 @@ function SegmentsTab({ data }: { data: Clustering }) {
           {Object.entries(data.stability).map(([name, s]) => `${name} ${s.ari_mean.toFixed(2)}`).join(", ")}.
         </p>
       </Section>
+      <Section title="Segment pictures">
+        <div className={ui.grid2}>
+          {[
+            ["uci_behaviour_indices", "Validity indices by number of segments"],
+            ["uci_behaviour_pca", "Segments on the first two principal components"],
+            ["uci_behaviour_centres", "Segment centres (standardised)"],
+          ].map(([name, title]) => (
+            <Card key={name} title={title}>
+              <img className={styles.figure} src={`/api/admin/figures/clustering/${name}.png`} alt={title} loading="lazy" />
+            </Card>
+          ))}
+        </div>
+      </Section>
       <Section title="Segment profiles">
         <DataTable rows={data.profiles} columns={[text("name", "Segment"), { key: "size", label: "People", format: "number" }, { key: "utilization_mean", label: "Limit used", format: "percent" }, { key: "payment_ratio", label: "Paid back", format: "percent" }, { key: "late_payment_count", label: "Late months", format: "number" }, { key: "outcome_rate", label: "Defaulted", format: "percent" }]} />
       </Section>
@@ -302,6 +315,77 @@ function AnomalyTab({ data }: { data: Anomaly }) {
   );
 }
 
+interface Planning {
+  budget: { constraints: number; feasible: boolean; status: string; statistics: { nodes_explored: number; forward_check_prunes: number; backtracks: number; feasible_solutions: number } } | null;
+  goal: { nodes_explored: number; path_length: number; final_cost: number | null; feasible: boolean; path: Row[] } | null;
+  rules: { evaluated: number; triggered: number; rows: Row[] } | null;
+}
+
+function PlanningTab() {
+  const query = useQuery({ queryKey: ["model-evaluation"], queryFn: () => api.get<Planning>("/admin/model-evaluation") });
+  if (query.isPending) return <Loading />;
+  if (query.isError) return <ErrorState error={query.error} />;
+  const { budget, goal, rules } = query.data;
+  return (
+    <>
+      <p className={ui.muted} style={{ marginBottom: 12 }}>The search and rule tools are not learned models. These are the statistics from your latest run of each, on your own ledger.</p>
+      <div className={ui.grid2}>
+        <Card title="Budget search (constraint satisfaction)">
+          {!budget ? (
+            <p className={ui.muted}>Run Budget Helper with your current ledger to see it here.</p>
+          ) : (
+            <>
+              <div className={ui.grid2}>
+                <Metric label="Hard constraints" value={budget.constraints} />
+                <Metric label="Solution found" value={budget.feasible ? "Yes" : "No"} />
+                <Metric label="Search nodes" value={budget.statistics.nodes_explored.toLocaleString()} />
+                <Metric label="Feasible solutions" value={budget.statistics.feasible_solutions.toLocaleString()} />
+              </div>
+              <p className={ui.tableNote}>
+                {budget.status} · forward-check prunes {budget.statistics.forward_check_prunes.toLocaleString()} · backtracks {budget.statistics.backtracks.toLocaleString()}
+              </p>
+            </>
+          )}
+        </Card>
+        <Card title="Goal route search (A*)">
+          {!goal ? (
+            <p className={ui.muted}>Plan a goal with your current ledger to see it here.</p>
+          ) : (
+            <>
+              <div className={ui.grid2}>
+                <Metric label="States explored" value={goal.nodes_explored.toLocaleString()} />
+                <Metric label="Path length" value={goal.path_length} />
+                <Metric label="Final cost" value={goal.final_cost?.toFixed(2) ?? "N/A"} />
+                <Metric label="Solution found" value={goal.feasible ? "Yes" : "No"} />
+              </div>
+              {goal.path.length > 0 && (
+                <div style={{ marginTop: 12 }}>
+                  <DataTable scroll rows={goal.path} columns={[{ key: "month", label: "Month", format: "month" }, { key: "g", label: "g(n)", format: "decimal" }, { key: "h", label: "h(n)", format: "decimal" }, { key: "f", label: "f(n)", format: "decimal" }]} />
+                </div>
+              )}
+            </>
+          )}
+        </Card>
+      </div>
+      <Section title="Rule engine">
+        {!rules ? (
+          <p className={ui.muted}>Run Money Rules with your current ledger to see it here.</p>
+        ) : (
+          <>
+            <div className={ui.grid2}>
+              <Metric label="Rules evaluated" value={rules.evaluated} />
+              <Metric label="Rules triggered" value={rules.triggered} />
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <DataTable rows={rules.rows} columns={[text("rule_id", "Rule"), text("condition", "Condition"), text("result", "Result"), text("priority", "Priority")]} />
+            </div>
+          </>
+        )}
+      </Section>
+    </>
+  );
+}
+
 export function ModelLab() {
   const [tab, setTab] = useState<Tab>("Risk Score");
   const query = useQuery({ queryKey: ["model-lab"], queryFn: () => api.get<Lab>("/admin/model-lab") });
@@ -316,6 +400,7 @@ export function ModelLab() {
     </Notice>
   );
   const views: Record<Tab, [{ quick?: boolean } | null, () => ReactNode]> = {
+    "Planning tools": [{}, () => <PlanningTab />],
     "Risk Score": [lab.risk, () => <RiskTab risk={lab.risk!} />],
     Segments: [lab.clustering, () => <SegmentsTab data={lab.clustering!} />],
     Categories: [lab.categorizer, () => <CategoriesTab data={lab.categorizer!} />],

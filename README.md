@@ -8,7 +8,7 @@ FinSight AI is a university AI laboratory project for personal finance workflows
 
 Python 3.10 or newer and Node.js 20 or newer are required.
 
-FinSight now runs as a FastAPI backend (`api/`) with a React frontend (`frontend/`: React + Vite + TypeScript, React Router, TanStack Query, Recharts, CSS modules). Business logic shared by both lives in `services/`. The Streamlit app (`app.py`, `pages/`) is kept as a fallback until the React app fully replaces it.
+FinSight now runs as a FastAPI backend (`api/`) with a React frontend (`frontend/`: React + Vite + TypeScript, React Router, TanStack Query, Recharts, CSS modules). Business logic shared by both lives in `services/`. The earlier Streamlit app was retired; it is kept on the `FinSight_streamlit` branch.
 
 ```powershell
 python -m venv .venv
@@ -50,7 +50,6 @@ Configuration:
 - `FINSIGHT_SECRET_KEY` signs the session cookie. Without it, a random key is created once in the git-ignored `.finsight_secret` file.
 - `FINSIGHT_DB_PATH` overrides the SQLite database (default: `utils/paths.py`).
 
-The legacy Streamlit app still runs with `streamlit run app.py`.
 
 To run the automated test suite:
 
@@ -64,7 +63,7 @@ On macOS or Linux, activate the environment with `source .venv/bin/activate`.
 
 ## App pages
 
-The sidebar groups every page into sections (React: `frontend/src/nav.ts`; Streamlit: `app.py`, `WORKSPACE_PAGES`). In React each page lives at `/<slug>`; old `?nav=<slug>` links redirect there.
+The sidebar groups every page into sections (`frontend/src/nav.ts`). In React each page lives at `/<slug>`; old `?nav=<slug>` links redirect there.
 
 | Section | Page | Slug | Status |
 |---|---|---|---|
@@ -89,17 +88,14 @@ The SQLite database location is set once in `utils/paths.py` (`AUTH_DB_FILENAME`
 
 - `api/`: FastAPI app factory (`api.main:create_app`), server-side cookie sessions and routers for auth, account, transactions, insights, planning and admin.
 - `ml/`: Dataset loaders and training; `python -m ml.train` writes `artifacts/`.
-- `services/`: Framework-free logic shared by the API and the Streamlit pages (ledger summaries, CSV mapping, advisors).
+- `services/`: Framework-free logic used by the API (ledger summaries, CSV mapping, advisors, model loading).
 - `frontend/`: React single-page app; `npm run dev`, `npm run build`, `npm run typecheck`.
-- `app.py`: Legacy Streamlit entry point, public/authenticated routing, session invalidation on logout, and shared styling.
-- `pages/`: Landing/auth screens, account profile, transaction management, preprocessing, dashboard, ML advisors, optimization, planning, evaluation, and integrated guidance.
 - `utils/auth.py`: SQLite user stores, PBKDF2 password hashing, brute-force rate-limiting, custom category management, rule thresholds, and user data export/cleanup.
 - `utils/data_loader.py`: SQLite transaction storage, ACID persistence, CSV normalization, smart column mapping, and legacy CSV migration.
 - `utils/calculations.py`: Financial summaries, monthly cash flow, category aggregations, and deterministic transaction fingerprinting.
 - `models/preprocessing.py`: Reusable imputation, categorical encoding, MinMax scaling, and feature engineering.
 - `models/spending_clustering.py`: Three-cluster K-Means model over monthly financial features with centroid ranking.
-- `models/purchase_classifier.py`: Logistic Regression primary model and scaled KNN comparison model.
-- `models/purchase_features.py`: Shared feature schema for model training and live purchase checks.
+- `models/purchase_impact.py`: Goal-impact arithmetic for the purchase check.
 - `models/budget_csp.py`: Backtracking, forward checking, and MRV budget search with branch-and-bound pruning.
 - `models/rule_engine.py`: Explainable rule engine with configurable `RuleThresholds`.
 - `models/goal_astar.py`: A* monthly savings planner with an admissible heuristic and lifestyle disruption penalties.
@@ -107,7 +103,6 @@ The SQLite database location is set once in `utils/paths.py` (`AUTH_DB_FILENAME`
 - `data/finwise_users.sqlite3`: Local SQLite database storing users, preferences, goals, transactions, custom categories, login attempts, and analysis runs.
 - `data/profile_images/<user-id>.webp`: Resized local profile image for each account.
 - `data/transactions.csv`: Included example ledger, copied into an account only when the user explicitly chooses the demo-data action.
-- `data/synthetic_purchase_training.csv`: Labeled synthetic/demo purchase examples, generated locally on first model training.
 - `data/sample_data.csv`: Compact CSV example for upload testing.
 
 ## Transaction data & SQLite Storage
@@ -145,7 +140,7 @@ FinSight has two roles today: `user` (a personal account) and `admin` (Admin Con
 | Role | What it would allow |
 |---|---|
 | Financial advisor | Read-only access to the ledgers and plans of clients who invite them, with notes on them |
-| Data scientist / model owner | Model Evaluation, datasets and model status, without user management or access to people's ledgers |
+| Data scientist / model owner | Model Lab, datasets and model status, without user management or access to people's ledgers |
 | Support / operator | Account lookup, lockouts and password resets, without seeing financial data |
 | Household / shared account | Several people sharing one ledger and its goals, each with their own login |
 

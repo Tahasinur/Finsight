@@ -107,6 +107,13 @@
   border-top: 0;
 }
 
+.figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+
 .chart {
   height: 300px;
   min-width: 0;

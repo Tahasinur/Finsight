@@ -22,10 +22,10 @@ interface PurchasePage {
 }
 
 const VERDICT_STYLE: Record<string, { background: string; color: string }> = {
-  "Strong Yes": { background: "#d1fae5", color: "#065f46" },
-  "Cautious Yes": { background: "#fef3c7", color: "#92400e" },
-  "Better Wait": { background: "#ffedd5", color: "#9a3412" },
-  No: { background: "#fee2e2", color: "#991b1b" },
+  "Strong Yes": { background: "var(--verdict-yes-bg)", color: "var(--verdict-yes-text)" },
+  "Cautious Yes": { background: "var(--verdict-cautious-bg)", color: "var(--verdict-cautious-text)" },
+  "Better Wait": { background: "var(--verdict-wait-bg)", color: "var(--verdict-wait-text)" },
+  No: { background: "var(--verdict-no-bg)", color: "var(--verdict-no-text)" },
 };
 
 export function ShouldIBuy() {

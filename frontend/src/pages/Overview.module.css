@@ -464,9 +464,9 @@
 }
 
 .initialIn {
-  background: #dcf5e4;
-  border-color: #c4ebd1;
-  color: #166534;
+  background: var(--positive-soft);
+  border-color: var(--positive-line);
+  color: var(--positive-text);
 }
 
 .rowText {

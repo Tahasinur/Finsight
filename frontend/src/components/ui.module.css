@@ -35,7 +35,7 @@
 
 .card {
   background: var(--surface);
-  border: 1px solid #fff;
+  border: 1px solid var(--edge);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: 24px;
@@ -231,22 +231,22 @@
 .noticeWarning {
   composes: notice;
   background: var(--warning-soft);
-  border-color: #f8e2b0;
-  color: #713f12;
+  border-color: var(--warning-line);
+  color: var(--warning-text);
 }
 
 .noticeError {
   composes: notice;
   background: var(--negative-soft);
-  border-color: #f9caca;
-  color: #7f1d1d;
+  border-color: var(--negative-line);
+  color: var(--negative-text);
 }
 
 .noticeSuccess {
   composes: notice;
-  background: #e6f7ec;
-  border-color: #c4ebd1;
-  color: #14532d;
+  background: var(--positive-soft);
+  border-color: var(--positive-line);
+  color: var(--positive-text);
 }
 
 /* ---------------------------------------------------------------- Model placeholder */
@@ -254,7 +254,7 @@
 .placeholder {
   position: relative;
   overflow: hidden;
-  border: 1px solid #fff;
+  border: 1px solid var(--edge);
   background:
     radial-gradient(120% 140% at 100% 0%, rgb(147 197 253 / 0.35), transparent 55%),
     radial-gradient(90% 120% at 0% 100%, rgb(134 239 172 / 0.3), transparent 60%),
@@ -308,7 +308,7 @@
 }
 
 .button:hover:not(:disabled) {
-  background: #e2e2df;
+  background: var(--hover);
 }
 
 .button:active:not(:disabled) {
@@ -335,11 +335,11 @@
 .danger {
   composes: button;
   background: var(--negative-soft);
-  color: #b91c1c;
+  color: var(--danger-text);
 }
 
 .danger:hover:not(:disabled) {
-  background: #fbd5d5;
+  background: var(--danger-hover);
 }
 
 .ghost {
@@ -421,7 +421,7 @@
 }
 
 .input:hover {
-  border-color: #d6d6d2;
+  border-color: var(--line-strong);
 }
 
 .input:focus {
@@ -460,7 +460,7 @@
 
 .tableWrap {
   overflow-x: auto;
-  border: 1px solid #fff;
+  border: 1px solid var(--edge);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
@@ -496,7 +496,7 @@
 }
 
 .table tbody tr:hover td {
-  background: #f5f5f3;
+  background: var(--row-hover);
 }
 
 .num {
@@ -622,20 +622,20 @@
 
 .badgeGood {
   composes: badge;
-  background: #dcf5e4;
-  color: #166534;
+  background: var(--positive-soft);
+  color: var(--positive-text);
 }
 
 .badgeBad {
   composes: badge;
   background: var(--negative-soft);
-  color: #991b1b;
+  color: var(--negative-text);
 }
 
 .badgeWarn {
   composes: badge;
   background: var(--warning-soft);
-  color: #92400e;
+  color: var(--warning-text);
 }
 
 .muted {
@@ -677,7 +677,7 @@
 }
 
 .details {
-  border: 1px solid #fff;
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-sm);

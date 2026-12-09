@@ -70,6 +70,96 @@
   --focus: 0 0 0 3px rgb(37 99 235 / 0.35);
 
   --content-max: 1360px;
+
+  /* Semantic surfaces and status text (swapped by the dark theme below). */
+  --edge: #ffffff; /* the thin highlight border on cards */
+  --hover: #e2e2df;
+  --line-strong: #d6d6d2;
+  --row-hover: #f5f5f3;
+  --positive-soft: #e6f7ec;
+  --positive-line: #c4ebd1;
+  --positive-text: #166534;
+  --warning-line: #f8e2b0;
+  --warning-text: #713f12;
+  --negative-line: #f9caca;
+  --negative-text: #7f1d1d;
+  --danger-text: #b91c1c;
+  --danger-hover: #fbd5d5;
+  --info-text: #1e40af;
+  --verdict-yes-bg: #d1fae5;
+  --verdict-yes-text: #065f46;
+  --verdict-cautious-bg: #fef3c7;
+  --verdict-cautious-text: #92400e;
+  --verdict-wait-bg: #ffedd5;
+  --verdict-wait-text: #9a3412;
+  --verdict-no-bg: #fee2e2;
+  --verdict-no-text: #991b1b;
+
+  color-scheme: light;
+}
+
+/* Dark theme: same structure, inverted neutrals, softened status colours. Data hues stay. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --brand-100: #0f3b2c;
+  --brand-50: #0c2a20;
+  --brand-900: #a7f3d0;
+  --brand-950: #d1fae5;
+
+  --ink: #f2f2f0;
+  --ink-2: #dcdcd9;
+  --ink-3: #bdbdba;
+  --muted: #a0a0a6;
+  --faint: #76767c;
+  --line: #2f2f34;
+  --line-soft: #28282c;
+  --subtle: #26262a;
+  --canvas: #0a0a0b;
+  --frame: #141416;
+  --surface: #1a1a1d;
+  --surface-raised: #222226;
+  --control: #2a2a2f;
+
+  --primary: #f2f2f0;
+  --primary-hover: #d9d9d6;
+  --on-primary: #111113;
+
+  --positive: #4ade80;
+  --negative: #f87171;
+  --negative-soft: #3b1a1a;
+  --warning: #fbbf24;
+  --warning-soft: #36290c;
+  --info: #93c5fd;
+  --info-soft: #172341;
+
+  --edge: rgb(255 255 255 / 0.06);
+  --hover: #34343a;
+  --line-strong: #44444a;
+  --row-hover: #212125;
+  --positive-soft: #12301f;
+  --positive-line: #1f4d33;
+  --positive-text: #86efac;
+  --warning-line: #5a4312;
+  --warning-text: #fde68a;
+  --negative-line: #5c2323;
+  --negative-text: #fecaca;
+  --danger-text: #fca5a5;
+  --danger-hover: #4a1d1d;
+  --info-text: #bfdbfe;
+  --verdict-yes-bg: #10382a;
+  --verdict-yes-text: #a7f3d0;
+  --verdict-cautious-bg: #3a2e0c;
+  --verdict-cautious-text: #fde68a;
+  --verdict-wait-bg: #3d2412;
+  --verdict-wait-text: #fed7aa;
+  --verdict-no-bg: #3f1717;
+  --verdict-no-text: #fecaca;
+
+  --shadow-sm: 0 1px 1px rgb(0 0 0 / 0.3), 0 2px 8px -2px rgb(0 0 0 / 0.4);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 20px -6px rgb(0 0 0 / 0.7);
+  --focus: 0 0 0 3px rgb(147 197 253 / 0.45);
 }
 
 *,
@@ -151,4 +241,16 @@ table {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Recharts' built-in tooltip is white with inherited text; follow the theme instead. */
+.recharts-default-tooltip {
+  background: var(--surface-raised) !important;
+  border-color: var(--line) !important;
+  border-radius: 10px;
+  color: var(--ink);
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: var(--muted);
 }

@@ -1,7 +1,7 @@
 import type { IconName } from "../nav";
 
 // Stroke icons drawn on a 24px grid (outline style, 1.8 stroke).
-const PATHS: Record<IconName | "logout" | "menu" | "close" | "plus" | "download" | "upload" | "trash" | "edit", string> = {
+const PATHS: Record<IconName | "logout" | "menu" | "close" | "plus" | "download" | "upload" | "trash" | "edit" | "sun" | "moon", string> = {
   home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
   list: "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01",
   broom: "M14 4l6 6M11.5 6.5l6 6L9 21H4v-5zM7 14l3 3",
@@ -20,6 +20,8 @@ const PATHS: Record<IconName | "logout" | "menu" | "close" | "plus" | "download"
   chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
   menu: "M3 6h18M3 12h18M3 18h18",
+  sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   close: "M18 6 6 18M6 6l12 12",
   plus: "M12 5v14M5 12h14",
   download: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",

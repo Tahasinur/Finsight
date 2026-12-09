@@ -3,7 +3,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText } from "../api/client";
 import type { Categories, Thresholds } from "../api/types";
 import { Icon } from "../components/Icon";
-import { Card, DataTable, ErrorState, Field, Loading, Notice, PageHeader, Section, ui } from "../components/ui";
+import { Card, DataTable, ErrorState, Field, Loading, Notice, PageHeader, Section, Segmented, ui } from "../components/ui";
+import { setThemePreference, THEME_OPTIONS, useTheme } from "../lib/theme";
 
 interface SettingsData {
   preferences: { dashboard_period: string; initial_balance: number; overview_period: string };
@@ -32,6 +33,7 @@ export function Settings() {
   const [replaceLedger, setReplaceLedger] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const theme = useTheme();
 
   useEffect(() => {
     if (query.data) {
@@ -80,6 +82,11 @@ export function Settings() {
       {message && <Notice kind="success">{message}</Notice>}
       {anyError ? <Notice kind="error">{errorText(anyError)}</Notice> : null}
 
+      <Section title="Appearance">
+        <Card title="Theme" subtitle="System follows your device's light or dark setting. The choice is saved on this device.">
+          <Segmented label="Theme" options={THEME_OPTIONS} value={theme.preference} onChange={setThemePreference} />
+        </Card>
+      </Section>
       <Section title="Preferences">
         <Card>
           <form

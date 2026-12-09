@@ -175,13 +175,13 @@ function SavingsTrend({ trend }: { trend: OverviewData["trend"] }) {
             }
           />
           <Area type="stepAfter" dataKey="rate" stroke="none" fill="url(#stripes-pink)" isAnimationActive={false} />
-          <Line type="stepAfter" dataKey="rate" stroke="var(--pink)" strokeWidth={2.75} dot={false} activeDot={{ r: 4, fill: "var(--pink)", stroke: "#fff", strokeWidth: 2 }} connectNulls />
+          <Line type="stepAfter" dataKey="rate" stroke="var(--pink)" strokeWidth={2.75} dot={false} activeDot={{ r: 4, fill: "var(--pink)", stroke: "var(--surface-raised)", strokeWidth: 2 }} connectNulls />
           <ReferenceDot
             x={best.label}
             y={best.rate}
             r={4.5}
             fill="var(--pink)"
-            stroke="#fff"
+            stroke="var(--surface-raised)"
             strokeWidth={2}
             label={({ viewBox }: { viewBox?: { x?: number; y?: number } }) => {
               const x = viewBox?.x ?? 0;
@@ -190,8 +190,8 @@ function SavingsTrend({ trend }: { trend: OverviewData["trend"] }) {
               const w = text.length * 8.5 + 22;
               return (
                 <g transform={`translate(${x - w / 2}, ${y - 40})`}>
-                  <rect width={w} height={26} rx={13} fill="#fff" stroke="#eeeeec" filter="drop-shadow(0 4px 8px rgb(0 0 0 / 0.12))" />
-                  <text x={w / 2} y={17.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#0c0c0d">
+                  <rect width={w} height={26} rx={13} fill="var(--surface-raised)" stroke="var(--line-soft)" filter="drop-shadow(0 4px 8px rgb(0 0 0 / 0.12))" />
+                  <text x={w / 2} y={17.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="var(--ink)">
                     {text}
                   </text>
                 </g>

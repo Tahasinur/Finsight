@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { User } from "../api/types";
 import { useSignOut } from "../auth";
 import { initials } from "../lib/format";
+import { setThemePreference, useTheme } from "../lib/theme";
 import { sections, type NavPage } from "../nav";
 import styles from "./AppShell.module.css";
 import { Icon } from "./Icon";
@@ -37,6 +38,17 @@ function Avatar({ user }: { user: User }) {
     <span className={styles.avatar}>
       {user.has_avatar ? <img src={`/api/profile/avatar?v=${user.user_id}`} alt="" /> : initials(user.display_name)}
     </span>
+  );
+}
+
+/** One-tap switch between light and dark; Settings also offers "System". */
+function ThemeToggle() {
+  const { resolved } = useTheme();
+  const next = resolved === "dark" ? "light" : "dark";
+  return (
+    <button type="button" className={styles.themeButton} onClick={() => setThemePreference(next)} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`}>
+      <Icon name={resolved === "dark" ? "sun" : "moon"} size={18} />
+    </button>
   );
 }
 
@@ -178,6 +190,7 @@ export function AppShell({ user }: { user: User }) {
         </nav>
 
         <div className={styles.tools}>
+          <ThemeToggle />
           <Menu
             id="menu-account"
             label={`Account menu for ${user.display_name}`}

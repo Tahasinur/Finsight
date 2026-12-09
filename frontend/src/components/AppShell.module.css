@@ -5,7 +5,7 @@
   min-height: calc(100vh - 32px);
   background: var(--frame);
   border-radius: var(--radius-xl);
-  border: 1px solid rgb(255 255 255 / 0.8);
+  border: 1px solid var(--edge);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 30px 60px -30px rgb(0 0 0 / 0.18);
   padding: 22px clamp(16px, 3vw, 40px) 56px;
 }
@@ -199,8 +199,8 @@
   font-weight: 500;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #e8efff;
-  color: #1e40af;
+  background: var(--info-soft);
+  color: var(--info-text);
 }
 
 .who {
@@ -253,6 +253,7 @@
 
 /* ---------------------------------------------------------------- Mobile */
 
+.themeButton,
 .menuButton,
 .closeButton {
   display: grid;
@@ -268,6 +269,12 @@
 
 .menuButton {
   display: none;
+}
+
+.themeButton:hover,
+.menuButton:hover,
+.closeButton:hover {
+  background: var(--control);
 }
 
 .backdrop {

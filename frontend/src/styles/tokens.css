@@ -1,53 +1,75 @@
-/* FinSight teal design tokens + base element styles. Component styles live in CSS modules. */
+/* FinSight design tokens + base element styles. Component styles live in CSS modules.
+   Look: soft neutral frame, white cards, black pill actions, hatched data marks, colour only where data lives. */
 :root {
-  --brand-950: #052e26;
-  --brand-900: #083d33;
-  --brand-700: #0d5c4e;
-  --brand-600: #0f766e;
-  --brand-500: #14a38b;
-  --brand-400: #2dd4bf;
+  /* Brand (emerald) — accents, positive values, focus of attention. */
+  --brand-950: #022c1c;
+  --brand-900: #064e33;
+  --brand-700: #047857;
+  --brand-600: #059669;
+  --brand-500: #10b981;
+  --brand-400: #34d399;
   --brand-200: #a7f3d0;
-  --brand-100: #e6f7f2;
-  --brand-50: #f0fbf7;
+  --brand-100: #e3f8ee;
+  --brand-50: #f1fbf6;
 
-  --ink: #0f172a;
-  --ink-2: #334155;
-  --ink-3: #475569;
-  --muted: #64748b;
-  --faint: #94a3b8;
-  --line: #e2e8f0;
-  --line-soft: #eef2f6;
-  --subtle: #f1f5f9;
-  --canvas: #f6f8f7;
-  --surface: #ffffff;
+  /* Neutrals */
+  --ink: #0c0c0d;
+  --ink-2: #2b2b2e;
+  --ink-3: #46464b;
+  --muted: #66666c;
+  --faint: #8e8e94; /* large text and decoration only */
+  --line: #e6e6e3;
+  --line-soft: #eeeeec;
+  --subtle: #efefed;
+  --canvas: #e4e4e1; /* outside the app frame */
+  --frame: #f3f3f2; /* the app frame */
+  --surface: #fbfbfa; /* cards */
+  --surface-raised: #ffffff; /* inputs, chips, active pills */
+  --control: #ebebe9; /* grey pill controls */
 
-  --positive: #0d5c4e;
+  --primary: #111113;
+  --primary-hover: #2a2a2e;
+  --on-primary: #ffffff;
+
+  /* Status */
+  --positive: #15803d;
   --negative: #dc2626;
-  --negative-soft: #fee2e2;
+  --negative-soft: #fde8e8;
   --warning: #b45309;
-  --warning-soft: #fef3c7;
-  --info-soft: #e0f2fe;
-  --info: #075985;
+  --warning-soft: #fdf3dc;
+  --info: #1d4ed8;
+  --info-soft: #e8efff;
 
-  --chart-1: #0d5c4e;
-  --chart-2: #2dd4bf;
-  --chart-3: #f59e0b;
-  --chart-4: #7c3aed;
-  --chart-5: #cbd5e1;
-  --chart-spend: #f87171;
+  /* Data colours */
+  --green: #16a34a;
+  --green-soft: #86efac;
+  --blue: #2563eb;
+  --blue-soft: #93c5fd;
+  --pink: #e8388a;
+  --pink-soft: #f9a8d4;
+  --orange: #f59e0b;
+  --violet: #7c3aed;
 
-  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Manrope", "DM Sans", system-ui, sans-serif;
+  --chart-1: var(--green);
+  --chart-2: var(--blue);
+  --chart-3: var(--orange);
+  --chart-4: var(--violet);
+  --chart-5: #a1a1aa;
+  --chart-spend: var(--pink);
 
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05);
-  --shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 4px 16px rgb(15 23 42 / 0.04);
-  --focus: 0 0 0 3px rgb(45 212 191 / 0.45);
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --sidebar-width: 256px;
-  --content-max: 1180px;
+  --radius-sm: 12px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --shadow-sm: 0 1px 1px rgb(0 0 0 / 0.03), 0 2px 8px -2px rgb(0 0 0 / 0.05);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 16px 40px -12px rgb(0 0 0 / 0.1);
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 20px -6px rgb(0 0 0 / 0.16);
+  --focus: 0 0 0 3px rgb(37 99 235 / 0.35);
+
+  --content-max: 1360px;
 }
 
 *,
@@ -59,7 +81,7 @@
 html,
 body,
 #root {
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
@@ -69,6 +91,7 @@ body {
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.5;
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
 
@@ -79,7 +102,9 @@ h4 {
   font-family: var(--font-display);
   color: var(--ink);
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 p {
@@ -87,7 +112,8 @@ p {
 }
 
 a {
-  color: var(--brand-700);
+  color: var(--ink);
+  text-underline-offset: 3px;
 }
 
 button,
@@ -114,4 +140,15 @@ table {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

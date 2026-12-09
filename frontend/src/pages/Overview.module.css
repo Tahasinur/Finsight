@@ -1,99 +1,433 @@
-.hero {
-  background: linear-gradient(135deg, var(--brand-900), var(--brand-700));
-  color: #d1fae5;
-  border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  min-width: 0;
-}
+/* Overview dashboard: stat strip + hatched cash-flow chart, balance breakdown, step trend,
+   dot-matrix weekday cards, gradient insight card. */
 
-.heroLabel {
+.note {
   font-size: 13px;
-  color: #a7f3d0;
+  color: var(--muted);
 }
 
-.heroValue {
-  font: 800 30px/1.2 var(--font-display);
-  color: #fff;
-  margin-top: 6px;
-  overflow-wrap: anywhere;
-}
+/* ---------------------------------------------------------------- Layout */
 
-.heroHint {
-  font-size: 12.5px;
-  margin-top: 8px;
-  color: #a7f3d0;
-}
-
-.layout {
+.rowTop,
+.rowMiddle,
+.rowBottom {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 16px;
   margin-top: 16px;
 }
 
-@media (max-width: 1000px) {
-  .layout {
+.rowTop {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.rowMiddle {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+}
+
+.rowBottom {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1180px) {
+  .rowTop,
+  .rowBottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rowMiddle {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rowMiddle > .pair {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .rowMiddle {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.chart {
-  height: 260px;
-}
+/* ---------------------------------------------------------------- Cash flow */
 
-.donutWrap {
-  position: relative;
-  height: 210px;
-}
-
-.donutCenter {
-  position: absolute;
-  inset: 0;
+.stats {
   display: grid;
-  place-content: center;
-  text-align: center;
-  pointer-events: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  margin: 0 -24px 8px;
 }
 
-.donutTotal {
-  font: 800 22px var(--font-display);
-}
-
-.legend {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13.5px;
-}
-
-.legendItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.stat {
+  padding: 14px 24px 16px;
+  border-left: 1px solid var(--line-soft);
   min-width: 0;
 }
 
-.legendName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.stat:first-child {
+  border-left: 0;
 }
 
-.legendAmount {
-  margin-left: auto;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.statLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
 }
 
-.swatch {
+.statSwatch {
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  flex: none;
+  background: repeating-linear-gradient(135deg, var(--bar) 0 2px, color-mix(in srgb, var(--bar) 45%, white) 2px 4px);
 }
+
+.statValue {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.statDim .statLabel,
+.statDim .statValue {
+  color: var(--faint);
+}
+
+.statHint {
+  margin-top: 8px;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 760px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat {
+    padding: 14px 18px;
+  }
+
+  .statValue {
+    font-size: 24px;
+  }
+
+  .stat:nth-child(3) {
+    border-left: 0;
+  }
+
+  .stat:nth-child(n + 3) {
+    border-top: 1px solid var(--line-soft);
+  }
+}
+
+.chart {
+  height: 290px;
+  margin-top: 12px;
+}
+
+.chartEmpty {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 48px 0;
+  text-align: center;
+}
+
+.tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  box-shadow: var(--shadow-pop);
+  padding: 7px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tip strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tipSep {
+  color: var(--line);
+  margin: 0 6px;
+}
+
+/* ---------------------------------------------------------------- Balance */
+
+.balanceRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.balance {
+  font-size: clamp(40px, 4.4vw, 56px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.balanceRow + .note {
+  margin-top: 10px;
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 22px 0 18px;
+}
+
+.breakdownHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+
+.breakdown {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.breakdownLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  color: var(--ink-3);
+}
+
+.breakdownLine strong {
+  color: var(--ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- Savings trend */
+
+.trendChart {
+  height: 300px;
+}
+
+/* ---------------------------------------------------------------- Dot-matrix cards */
+
+.pair {
+  display: grid;
+  gap: 16px;
+}
+
+.dotCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.dotBody {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+  margin-top: 14px;
+  flex: 1;
+}
+
+.big {
+  font-size: clamp(36px, 3.6vw, 52px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dotCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.versus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+.versus strong {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dots {
+  --dot: #86efac;
+  --dot-peak: #16a34a;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 62px;
+}
+
+.dotsBlue {
+  --dot: #93c5fd;
+  --dot-peak: #2563eb;
+}
+
+.dotCol {
+  display: grid;
+  grid-template-columns: repeat(2, 9px);
+  gap: 3px;
+  direction: rtl; /* fill from the bottom-right like the reference */
+  align-content: end;
+}
+
+.dotCol span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.dotPeak span {
+  background: var(--dot-peak);
+}
+
+.dotEmpty span {
+  background: var(--line);
+}
+
+@media (max-width: 520px) {
+  .dotBody {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dotCenter {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-items: flex-start;
+  }
+}
+
+/* ---------------------------------------------------------------- Insight card */
+
+.insight {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 360px;
+  padding: 22px 24px 24px;
+  border-radius: var(--radius-lg);
+  color: #fff;
+  background:
+    radial-gradient(70% 60% at 95% 0%, #fb923c 0%, transparent 70%),
+    radial-gradient(60% 55% at 60% 18%, #f472b6 0%, transparent 70%),
+    radial-gradient(90% 70% at 0% 100%, #0f172a 0%, transparent 70%),
+    linear-gradient(160deg, #c2410c 0%, #be185d 30%, #1d4ed8 65%, #0b1e4a 100%);
+  box-shadow: var(--shadow);
+}
+
+/* Film grain + a soft light sweep, like the reference's textured card. */
+.insight::before,
+.insight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.insight::before {
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+}
+
+.insight::after {
+  background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.22) 52%, transparent 64%);
+}
+
+.insightChip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  background: rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.3);
+  backdrop-filter: blur(10px);
+}
+
+.insightBig {
+  font-size: clamp(64px, 7vw, 96px);
+  font-weight: 400;
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.insightHeadline {
+  color: #fff;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-top: 14px;
+  max-width: 22ch;
+}
+
+.insightText {
+  margin-top: 10px;
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.85);
+  max-width: 40ch;
+}
+
+.insightTrack {
+  margin-top: 20px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+  overflow: hidden;
+}
+
+.insightTrack div {
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+}
+
+/* ---------------------------------------------------------------- Recent & goals */
 
 .rows {
   list-style: none;
@@ -105,25 +439,34 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
+  gap: 14px;
+  padding: 12px 0;
   border-top: 1px solid var(--line-soft);
 }
 
 .row:first-child {
   border-top: 0;
+  padding-top: 0;
 }
 
 .initial {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font: 700 14px var(--font-display);
-  background: var(--brand-100);
-  color: var(--brand-900);
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--frame);
+  border: 1px solid var(--line);
+  color: var(--ink-3);
   flex: none;
+}
+
+.initialIn {
+  background: #dcf5e4;
+  border-color: #c4ebd1;
+  color: #166534;
 }
 
 .rowText {
@@ -132,65 +475,50 @@
 }
 
 .rowName {
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .rowMeta {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
-.amountIn {
-  font-weight: 700;
-  color: var(--positive);
+.amountIn,
+.amountOut {
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.amountIn {
+  color: var(--positive);
 }
 
 .amountOut {
-  font-weight: 700;
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--subtle);
-  overflow: hidden;
-  margin-top: 8px;
-}
-
-.fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand-700), var(--brand-400));
 }
 
 .goal {
-  padding: 10px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--line-soft);
 }
 
-.goal:first-child {
+.goal:first-of-type {
   border-top: 0;
+  padding-top: 0;
 }
 
 .goalHead {
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 10px;
 }
 
 .goalPercent {
-  font: 800 15px var(--font-display);
-  color: var(--brand-700);
-}
-
-.stackCol {
-  display: grid;
-  gap: 16px;
-  align-content: start;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
 }

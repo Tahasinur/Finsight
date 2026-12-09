@@ -148,11 +148,15 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
 
 export type ColumnFormat = "money" | "percent" | "number" | "decimal" | "date" | "month" | "text";
 
+/** Where a cell goes when a `cardsOnMobile` table turns rows into cards on narrow screens. */
+export type MobileSlot = "primary" | "value" | "meta" | "actions" | "hide";
+
 export interface Column<Row> {
   key: string;
   label: string;
   format?: ColumnFormat;
   render?: (row: Row) => ReactNode;
+  mobile?: MobileSlot;
 }
 
 function formatCell(value: unknown, format: ColumnFormat | undefined): ReactNode {
@@ -179,10 +183,25 @@ function cellClass(format: ColumnFormat | undefined): string | undefined {
   return undefined;
 }
 
-export function DataTable<Row extends Record<string, unknown>>({ columns, rows, empty = "Nothing to show yet.", scroll, caption }: { columns: Column<Row>[]; rows: Row[]; empty?: ReactNode; scroll?: boolean; caption?: string }) {
+export function DataTable<Row extends Record<string, unknown>>({
+  columns,
+  rows,
+  empty = "Nothing to show yet.",
+  scroll,
+  caption,
+  cardsOnMobile,
+}: {
+  columns: Column<Row>[];
+  rows: Row[];
+  empty?: ReactNode;
+  scroll?: boolean;
+  caption?: string;
+  /** Below 640px, show each row as a card laid out by each column's `mobile` slot. */
+  cardsOnMobile?: boolean;
+}) {
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
-    <div className={`${s.tableWrap} ${scroll ? s.scrollTable : ""}`}>
+    <div className={[s.tableWrap, scroll ? s.scrollTable : "", cardsOnMobile ? s.cards : ""].filter(Boolean).join(" ")}>
       <table className={s.table}>
         {caption && <caption className="visually-hidden">{caption}</caption>}
         <thead>
@@ -198,7 +217,7 @@ export function DataTable<Row extends Record<string, unknown>>({ columns, rows, 
           {rows.map((row, index) => (
             <tr key={index}>
               {columns.map((column) => (
-                <td key={column.key} className={cellClass(column.format)}>
+                <td key={column.key} className={cellClass(column.format)} data-slot={cardsOnMobile ? (column.mobile ?? "meta") : undefined}>
                   {column.render ? column.render(row) : formatCell(row[column.key], column.format)}
                 </td>
               ))}

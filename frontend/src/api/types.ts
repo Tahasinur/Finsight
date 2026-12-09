@@ -28,12 +28,19 @@ export interface Categories {
 
 export interface Overview {
   period: Period;
+  /** Set when the saved default period was empty and the API picked a shorter one that has rows. */
+  fallback_from: Period | null;
   today: string;
   start: string;
   end: string;
   ledger_rows: number;
   latest_transaction: string | null;
   period_rows: number;
+  previous_rows: number;
+  previous_start: string;
+  previous_end: string;
+  weekday: { day: string; count: number; spending: number }[];
+  trend: { month: string; income: number; spending: number; savings_rate: number | null }[];
   balance: number;
   initial_balance: number;
   income: number;
@@ -45,7 +52,7 @@ export interface Overview {
   spending: { category: string; amount: number }[];
   recent: Transaction[];
   goals: { goal_id: string; goal_name: string; target_amount: number; current_savings: number; deadline_date: string }[];
-  insight: string | null;
+  insight: { title: string; text: string } | null;
 }
 
 export interface Table {

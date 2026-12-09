@@ -20,6 +20,7 @@ from services.ledger import (
     PERIODS,
     STATUS_OPTIONS,
     categorization_summary,
+    default_period,
     overview,
     repeat_cost_spikes,
     repeat_payment_count,
@@ -37,9 +38,16 @@ TABLE_ROW_LIMIT = 200
 @router.get("/overview")
 def get_overview(period: str | None = Query(None), session: Session = Depends(current_session)) -> dict:
     preferences = get_user_preferences(session.user_id, session.db_path)
-    chosen = period if period in PERIODS else PERIOD_FROM_PREFERENCE.get(preferences["dashboard_period"], "Month")
+    frame = session.ledger()
+    today = date.today()
     goals = get_user_goals(session.user_id, session.db_path, active_only=True)
-    return to_jsonable(overview(session.ledger(), chosen, date.today(), float(preferences["initial_balance"] or 0.0), goals))
+    initial_balance = float(preferences["initial_balance"] or 0.0)
+    if period in PERIODS:
+        # The user picked this period: show it even when it is empty.
+        return to_jsonable(overview(frame, period, today, initial_balance, goals))
+    preferred = PERIOD_FROM_PREFERENCE.get(preferences["dashboard_period"], "Month")
+    chosen = default_period(frame, preferred, today)
+    return to_jsonable(overview(frame, chosen, today, initial_balance, goals, fallback_from=preferred))
 
 
 def _table(frame: pd.DataFrame) -> dict:

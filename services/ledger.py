@@ -118,24 +118,78 @@ def transaction_record(row: pd.Series) -> dict:
     }
 
 
-def month_insight(frame: pd.DataFrame, today: date) -> str | None:
-    """A one-line fact computed from this month's ledger (no canned text)."""
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def weekday_activity(period_frame: pd.DataFrame) -> list[dict]:
+    """Transactions and spending per weekday (Mon..Sun) inside the period."""
+    counts = [0] * 7
+    spending = [0.0] * 7
+    if not period_frame.empty:
+        days = period_frame["date"].dt.day_of_week
+        for day, n in days.value_counts().items():
+            counts[int(day)] = int(n)
+        expenses = period_frame.loc[period_frame["type"] == "expense"]
+        for day, amount in expenses.groupby(expenses["date"].dt.day_of_week)["amount"].sum().items():
+            spending[int(day)] = round(float(amount), 2)
+    return [{"day": name, "count": counts[i], "spending": spending[i]} for i, name in enumerate(WEEKDAYS)]
+
+
+def monthly_trend(frame: pd.DataFrame, months: int = 6) -> list[dict]:
+    """Income, spending and savings rate for the last `months` months ending at the latest recorded month."""
+    if frame.empty or "date" not in frame or frame["date"].isna().all():
+        return []
+    last = frame["date"].max().to_period("M")
+    periods = pd.period_range(end=last, periods=months, freq="M")
+    by_month = frame.assign(month=frame["date"].dt.to_period("M"))
+    rows = []
+    for month in periods:
+        income, spending = totals(by_month.loc[by_month["month"] == month])
+        rows.append({
+            "month": month.start_time.strftime("%Y-%m-%d"),
+            "income": round(income, 2),
+            "spending": round(spending, 2),
+            "savings_rate": (income - spending) / income if income > 0 else None,
+        })
+    return rows
+
+
+def default_period(frame: pd.DataFrame, preferred: str, today: date) -> str:
+    """The preferred period, or the shortest one that has rows when the preferred one is empty.
+
+    Stops the Overview opening on an all-zero view when the ledger's latest rows are older
+    than the preferred window. Returns the preferred period when nothing has rows.
+    """
+    if frame.empty or "date" not in frame:
+        return preferred
+    for candidate in (preferred, *PERIODS):
+        start, end, _, _ = period_bounds(candidate, today)
+        if not window(frame, start, end).empty:
+            return candidate
+    return preferred
+
+
+def month_insight(frame: pd.DataFrame, today: date) -> dict | None:
+    """A one-line fact about the current month, or the latest month with spending (no canned text)."""
     if frame.empty or not {"date", "type", "amount", "category"}.issubset(frame.columns):
         return None
     expenses = frame.loc[frame["type"] == "expense"]
     if expenses.empty:
         return None
-    this_month = expenses.loc[expenses["date"].dt.to_period("M") == pd.Period(today, "M")]
-    if this_month.empty:
-        latest = expenses["date"].max()
-        return f"No spending recorded yet this month. Your latest expense is from {latest:%d %b %Y}."
-    by_category = this_month.groupby("category")["amount"].sum().sort_values(ascending=False)
+    months = expenses["date"].dt.to_period("M")
+    current = pd.Period(today, "M")
+    if (months == current).any():
+        month, title, verb = current, "This month", "is your largest expense so far"
+    else:
+        month = months.max()
+        title, verb = f"Latest month · {month.strftime('%b %Y')}", "was your largest expense"
+    by_category = expenses.loc[months == month].groupby("category")["amount"].sum().sort_values(ascending=False)
     top_category, top_amount = by_category.index[0], float(by_category.iloc[0])
     share = top_amount / float(by_category.sum()) if by_category.sum() else 0.0
-    return f"{top_category} is your largest expense so far: ${top_amount:,.0f} ({share:.0%} of spending)."
+    return {"title": title, "text": f"{top_category} {verb}: ${top_amount:,.0f} ({share:.0%} of spending)."}
 
 
-def overview(frame: pd.DataFrame, period: str, today: date, initial_balance: float, goals: list[dict]) -> dict:
+def overview(frame: pd.DataFrame, period: str, today: date, initial_balance: float, goals: list[dict], fallback_from: str | None = None) -> dict:
     if period not in PERIODS:
         period = "Month"
     start, end, prev_start, prev_end = period_bounds(period, today)
@@ -149,6 +203,7 @@ def overview(frame: pd.DataFrame, period: str, today: date, initial_balance: flo
     latest = frame["date"].max() if not frame.empty else None
     return {
         "period": period,
+        "fallback_from": fallback_from if fallback_from and fallback_from != period else None,
         "today": today.isoformat(),
         "start": start.isoformat(),
         "end": end.isoformat(),
@@ -157,6 +212,9 @@ def overview(frame: pd.DataFrame, period: str, today: date, initial_balance: flo
         "ledger_rows": int(len(frame)),
         "latest_transaction": latest.strftime("%Y-%m-%d") if latest is not None and pd.notna(latest) else None,
         "period_rows": int(len(period_frame)),
+        "previous_rows": int(len(previous_frame)),
+        "weekday": weekday_activity(period_frame),
+        "trend": monthly_trend(frame),
         "balance": round(initial_balance + lifetime_income - lifetime_expenses, 2),
         "initial_balance": round(initial_balance, 2),
         "income": round(income, 2),

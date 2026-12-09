@@ -292,18 +292,26 @@ export function Transactions() {
         {remove.isError && <Notice kind="error">{errorText(remove.error)}</Notice>}
         <DataTable<Transaction & Record<string, unknown>>
           scroll
+          cardsOnMobile
           caption="Transactions"
           rows={rows as (Transaction & Record<string, unknown>)[]}
           empty={transactions.length ? "No transactions match these filters." : "No transactions yet. Add one, import a CSV, or load the example data in Settings."}
           columns={[
-            { key: "date", label: "Date", format: "date" },
-            { key: "description", label: "Description" },
-            { key: "category", label: "Category" },
-            { key: "type", label: "Type", render: (r) => <span className={r.type === "income" ? ui.badgeGood : ui.badge}>{r.type ?? "—"}</span> },
-            { key: "amount", label: "Amount", format: "money" },
+            { key: "date", label: "Date", format: "date", mobile: "meta" },
+            { key: "description", label: "Description", mobile: "primary" },
+            { key: "category", label: "Category", mobile: "meta" },
+            { key: "type", label: "Type", mobile: "meta", render: (r) => <span className={r.type === "income" ? ui.badgeGood : ui.badge}>{r.type ?? "—"}</span> },
+            {
+              key: "amount",
+              label: "Amount",
+              format: "money",
+              mobile: "value",
+              render: (r) => (r.amount === null ? "—" : <span className={r.type === "income" ? ui.up : undefined}>{`${r.type === "income" ? "+" : "−"}${money(r.amount)}`}</span>),
+            },
             {
               key: "actions",
               label: "",
+              mobile: "actions",
               render: (r) => (
                 <span className={ui.actions} style={{ flexWrap: "nowrap" }}>
                   <button type="button" className={`${ui.ghost} ${ui.small}`} aria-label={`Edit ${r.description ?? "transaction"}`} onClick={() => { setEditing(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}>

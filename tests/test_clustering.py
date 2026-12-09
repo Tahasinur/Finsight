@@ -161,6 +161,15 @@ def test_segment_model_round_trip(tmp_path, report):
     assert np.array_equal(assigned["segment"].to_numpy(), report.model.predict(X))
 
 
+def test_save_refuses_class_defined_in_main(tmp_path, report):
+    # `python -m ml.clustering` runs the file as __main__; a model pickled from there
+    # would reference __main__.SegmentModel and fail to load in the app.
+    main_class = type("SegmentModel", (SegmentModel,), {"__module__": "__main__"})
+    model = main_class(**vars(report.model))
+    with pytest.raises(RuntimeError, match="__main__"):
+        model.save(tmp_path / "segments.joblib")
+
+
 def test_preprocessor_is_fitted_on_given_rows_only(report):
     # Scaling is learnt from the training rows: transformed training data is centred.
     X, _, _ = planted_behaviour()

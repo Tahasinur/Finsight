@@ -347,6 +347,9 @@ class SegmentModel:
     def save(self, path: Path) -> Path:
         import joblib
 
+        if type(self).__module__ == "__main__":
+            # A pickle of "__main__.SegmentModel" cannot be loaded by the app.
+            raise RuntimeError("SegmentModel must be imported from ml.clustering before saving, not run as __main__")
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(self, path)
@@ -573,9 +576,17 @@ def summarise(report: ClusteringReport) -> str:
     return "\n".join(lines)
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("dataset", choices=["uci", "berka"], nargs="?", default="uci")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     result = run_uci() if args.dataset == "uci" else run_berka()
     print(summarise(result))
+
+
+if __name__ == "__main__":
+    # Call through the importable module so the saved model pickles as
+    # ml.clustering.SegmentModel; classes defined in __main__ cannot be loaded later.
+    from ml import clustering
+
+    clustering.main()

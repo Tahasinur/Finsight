@@ -35,3 +35,9 @@ data/processed/
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
+
+# Generated model outputs (rebuilt by ml/clustering.py)
+artifacts/
+
+# Local Claude Code config
+.claude/

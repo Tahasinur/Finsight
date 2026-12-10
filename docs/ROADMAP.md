@@ -47,6 +47,7 @@ Phases follow the project proposal.
 | New logo, colours, typography and sign-in page | ✅ |
 | Account menu and Activity history | ✅ |
 | Faster ledger, unusual-activity and spending requests | ✅ |
+| Blank screen when switching pages | ✅ Fixed |
 | Forgotten-password flow | Not planned for now (team decision) |
 
 ## Proposal checklist

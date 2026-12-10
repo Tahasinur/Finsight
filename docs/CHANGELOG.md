@@ -3,6 +3,13 @@
 What has changed in FinSight AI, newest first. Add an entry here with every push.
 Current status and upcoming work are in [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-11 · Fix: blank screen after switching pages
+
+- Moving from one page to another could leave a blank screen until reload. The app shell returned `window.scrollTo`'s result from an effect; recent Chrome returns a Promise there, and React crashed calling it as a cleanup. Introduced with the navigation redesign.
+- A page that fails now shows a message with a Reload button instead of blanking the app, and a tab left open across a rebuild reloads itself once.
+- `index.html` is served with `Cache-Control: no-cache`.
+- Added tests that move between pages (11 frontend tests in total).
+
 ## 2026-12-11 · New navigation and visual design, activity history, speed
 
 Branch: `feature/ml-models-and-responsive`.

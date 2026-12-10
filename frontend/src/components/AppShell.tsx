@@ -8,6 +8,7 @@ import { initials } from "../lib/format";
 import { areaOf, visibleAreas, type Area } from "../nav";
 import { prefetchPage, preloadPages } from "../routes";
 import styles from "./AppShell.module.css";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { Icon, type AnyIcon } from "./Icon";
 import { Logo, LogoMark } from "./Logo";
 
@@ -32,7 +33,9 @@ function AccountMenu({ user }: { user: User }) {
   const client = useQueryClient();
   const signOut = useSignOut();
 
-  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -96,7 +99,10 @@ export function AppShell({ user }: { user: User }) {
   const areas = visibleAreas(isAdmin);
   const primary = areas.filter((area) => area.id !== "account");
 
-  useEffect(() => window.scrollTo(0, 0), [location.pathname]);
+  // Braces matter: scrollTo returns a Promise in recent browsers, and React would call it as a cleanup.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
   useEffect(() => preloadPages(visibleAreas(isAdmin).flatMap((area) => area.pages.map((page) => page.slug))), [isAdmin]);
 
   const areaLink = (area: Area, base: string, active: string) => {
@@ -159,7 +165,9 @@ export function AppShell({ user }: { user: User }) {
 
         <main className={styles.main} id="main">
           <div className={styles.content}>
-            <Outlet />
+            <ErrorBoundary key={location.pathname}>
+              <Outlet />
+            </ErrorBoundary>
           </div>
         </main>
       </div>

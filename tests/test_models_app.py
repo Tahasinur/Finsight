@@ -256,6 +256,16 @@ def test_spending_clusters_work_when_there_is_no_income():
     assert len(result.assignments) == 6 and result.latest_profile
 
 
+def test_the_app_page_is_never_served_stale(tmp_path):
+    from api.config import FRONTEND_DIST
+
+    if not (FRONTEND_DIST / "index.html").is_file():
+        pytest.skip("frontend not built")
+    with _client(tmp_path, tmp_path / "none") as client:
+        for path in ["/", "/overview", "/transactions"]:
+            assert client.get(path).headers["cache-control"] == "no-cache", path
+
+
 def test_history_lists_saved_results_and_a_large_ledger_is_complete(tmp_path):
     with _client(tmp_path, tmp_path / "none") as client:
         _register(client)

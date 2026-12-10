@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, errorText } from "../api/client";
 import type { Goal, GoalRun } from "../api/types";
-import { Card, DataTable, ErrorState, Field, Loading, Metric, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
+import { DownloadPdf, Card, DataTable, ErrorState, Field, Loading, Metric, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
 import { money, monthLabel, todayIso } from "../lib/format";
 
 interface GoalsPage {
@@ -107,7 +107,7 @@ export function Goals() {
 function GoalRoute({ run }: { run: GoalRun }) {
   const result = run.result;
   return (
-    <Section title={`Roadmap · ${result.goal_name}`}>
+    <Section title={`Roadmap · ${result.goal_name}`} action={<DownloadPdf href="latest/goals.pdf" />}>
       <StaleNotice stale={run.stale} what="goal route" />
       <p style={{ margin: "8px 0 12px" }}>
         <b>Route status:</b> {result.feasible ? "A route fits your saving limit" : "No route fits these inputs"}

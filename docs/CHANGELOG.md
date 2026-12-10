@@ -3,6 +3,24 @@
 What has changed in FinSight AI, newest first. Add an entry here with every push.
 Current status and upcoming work are in [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-11 · PDF reports, landing page and motion
+
+### Added
+
+- **PDF downloads** for risk score, purchase check, budget, goal plan and financial rules, from the result itself and from Activity history, plus a full report from the Financial brief. Built on the server from the saved result (`services/reports.py`); each account can only download its own.
+- **Landing page** at `/` for visitors who are not signed in, with an animated hero, features and steps.
+- **Dashboard panel** with a greeting, current balance and quick actions.
+- Motion: pages and cards ease in, the drawing on the landing page animates, sections appear on scroll. All of it is switched off when the system asks for reduced motion.
+
+### Changed
+
+- The sign-in page has an animated brand panel and links back to the landing page.
+
+### Verification
+
+- 136 backend and 12 frontend tests pass.
+- 20 pages checked at 320, 375, 768, 1024, 1366 and 1920 px, and 39 page switches by clicking, in a desktop browser. Not checked on physical devices.
+
 ## 2026-12-11 · Fix: blank screen after switching pages
 
 - Moving from one page to another could leave a blank screen until reload. The app shell returned `window.scrollTo`'s result from an effect; recent Chrome returns a Promise there, and React crashed calling it as a cleanup. Introduced with the navigation redesign.

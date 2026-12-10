@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { BudgetRun, GoalRun, PurchaseRun, RuleRow } from "../api/types";
-import { Card, DataTable, ErrorState, Loading, Metric, Notice, PageHeader, Section, ui } from "../components/ui";
+import { DownloadPdf, Card, DataTable, ErrorState, Loading, Metric, Notice, PageHeader, Section, ui } from "../components/ui";
 import { money, monthLabel, percent, titleCase } from "../lib/format";
 
 interface Brief {
@@ -32,7 +32,7 @@ export function FinSightAI() {
 
   return (
     <>
-      <PageHeader title="Financial Brief" caption="A summary of your finances and the results of the tools you have run." />
+      <PageHeader title="Financial Brief" caption="A summary of your finances and the results of the tools you have run." actions={<DownloadPdf href="summary.pdf" label="Download full report" />} />
       {brief.stale.length > 0 && <Notice kind="warning">Your transactions changed since you last ran {brief.stale.join(", ")}. Run them again to include their results here.</Notice>}
 
       <Section title="Top actions">

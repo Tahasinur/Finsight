@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, errorText } from "../api/client";
 import type { RuleRow, RulesRun, Thresholds } from "../api/types";
-import { Card, DataTable, ErrorState, Loading, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
+import { DownloadPdf, Card, DataTable, ErrorState, Loading, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
 import { money, percent } from "../lib/format";
 
 interface RulesPage {
@@ -68,7 +68,7 @@ export function MoneyRules() {
       </Card>
 
       {page.latest && (
-        <Section title="Rule results">
+        <Section title="Rule results" action={<DownloadPdf href="latest/rules.pdf" />}>
           <StaleNotice stale={page.latest.stale} what="rule check" />
           <DataTable
             rows={page.latest.rules as unknown as (RuleRow & Record<string, unknown>)[]}

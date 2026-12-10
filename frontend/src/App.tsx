@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType, type ReactElement } from "react";
 import { AuthPage } from "./pages/AuthPage";
+import { Landing } from "./pages/Landing";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useMe } from "./auth";
 import { AppShell } from "./components/AppShell";
@@ -47,7 +48,7 @@ export function App() {
   const location = useLocation();
 
   useEffect(() => {
-    if (me.data === null && !["/login", "/register"].includes(location.pathname)) {
+    if (me.data === null && !["/", "/login", "/register"].includes(location.pathname)) {
       const next = location.pathname + location.search;
       navigate(`/login${next && next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`, { replace: true });
     }
@@ -72,6 +73,7 @@ export function App() {
   if (!user) {
     return (
       <Routes>
+        <Route path="/" element={<Landing />} />
         <Route path="/register" element={<AuthPage mode="register" />} />
         <Route path="*" element={<AuthPage mode="login" />} />
       </Routes>

@@ -82,6 +82,8 @@ The menu shows a few areas; related pages are tabs inside them (`frontend/src/na
 | Planning | Goals | `goals` | A* savings planner |
 | Planning | Financial rules | `rules` | Rule engine |
 | Account menu | Profile, Settings, Activity history | `profile`, `settings`, `history` | Account, preferences and past results |
+| Signed out | Landing page | `/` | Product overview with sign-in and sign-up |
+| Every result | PDF report | `/api/reports/...` | Download from the result, Activity history or Financial brief |
 | Admin | Console, Model Lab | `admin`, `model-evaluation` | Administrators only |
 
 The SQLite database location is set once in `utils/paths.py` (`AUTH_DB_FILENAME`).

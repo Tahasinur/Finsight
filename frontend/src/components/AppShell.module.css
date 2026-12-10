@@ -341,3 +341,24 @@
     font-weight: 600;
   }
 }
+
+/* Each page eases in. */
+.content {
+  animation: page-in 0.28s ease-out;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.link,
+.active {
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.menu {
+  animation: page-in 0.16s ease-out;
+}

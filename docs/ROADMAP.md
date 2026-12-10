@@ -48,6 +48,8 @@ Phases follow the project proposal.
 | Account menu and Activity history | ✅ |
 | Faster ledger, unusual-activity and spending requests | ✅ |
 | Blank screen when switching pages | ✅ Fixed |
+| PDF reports of every result | ✅ |
+| Landing page, dashboard panel and animation | 👀 Try it and say what still needs work |
 | Forgotten-password flow | Not planned for now (team decision) |
 
 ## Proposal checklist

@@ -1,0 +1,140 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  margin-bottom: 16px;
+  padding: clamp(18px, 3vw, 32px);
+  color: #d5ddf0;
+  background: linear-gradient(135deg, #0f1d3a 0%, #14306b 60%, #1a4fd0 130%);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 420px;
+  height: 420px;
+  right: -120px;
+  top: -180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(94 234 212 / 0.35), transparent 65%);
+  animation: drift 11s ease-in-out infinite alternate;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.date {
+  font-size: 13px;
+  color: #a9b6d8;
+}
+
+.hello {
+  margin-top: 4px;
+  color: #fff;
+  font-size: clamp(20px, 2.6vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+/* The period buttons sit on the dark panel. */
+.switcher > div {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.switcher button {
+  color: #dbe4fb;
+}
+
+.switcher button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--brand-900);
+}
+
+.balanceLabel {
+  margin-top: 20px;
+  font-size: 13px;
+  color: #a9b6d8;
+}
+
+.balance {
+  color: #fff;
+  font: 700 clamp(30px, 6vw, 48px) / 1.15 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #a9b6d8;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.action:first-child {
+  background: #fff;
+  border-color: #fff;
+  color: var(--brand-900);
+}
+
+.action:hover {
+  transform: translateY(-2px);
+  background: rgb(255 255 255 / 0.18);
+}
+
+.action:first-child:hover {
+  background: var(--brand-100);
+}
+
+@keyframes drift {
+  to {
+    transform: translate(-60px, 50px);
+  }
+}
+
+@media (max-width: 640px) {
+  .switcher {
+    width: 100%;
+  }
+
+  .quick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .action {
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 13.5px;
+    text-align: center;
+  }
+}

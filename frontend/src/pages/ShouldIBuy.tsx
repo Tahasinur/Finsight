@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, errorText } from "../api/client";
 import type { Goal, PurchaseRun, RiskResult } from "../api/types";
-import { Card, ErrorState, Field, Loading, Metric, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
+import { DownloadPdf, Card, ErrorState, Field, Loading, Metric, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
 import { money, percent } from "../lib/format";
 import styles from "./Models.module.css";
 
@@ -126,7 +126,7 @@ export function ShouldIBuy() {
 function PurchaseResult({ run }: { run: PurchaseRun }) {
   const verdict = run.prediction.verdict;
   return (
-    <Section title="Result">
+    <Section title="Result" action={<DownloadPdf href="latest/purchase.pdf" />}>
       <StaleNotice stale={run.stale} what="check" />
       <div className={`${styles.verdict} ${VERDICT_CLASS[verdict] ?? styles.caution}`} style={{ margin: "12px 0 16px" }} role="status">
         <div className={styles.verdictLabel}>Purchase check</div>

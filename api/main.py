@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.config import FRONTEND_DIST, Settings, load_settings
-from api.routers import account, admin, auth, insights, plan, transactions
+from api.routers import account, admin, auth, insights, plan, reports, transactions
 from models.preprocessing import preprocess_transactions
 from models.spending_clustering import fit_spending_clusters
 from services import ml_models
@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="FinSight AI API", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=_lifespan)
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.state.settings = settings
-    for router in (auth.router, account.router, transactions.router, insights.router, plan.router, admin.router):
+    for router in (auth.router, account.router, transactions.router, insights.router, plan.router, reports.router, admin.router):
         app.include_router(router, prefix="/api")
 
     @app.get("/api/health", tags=["meta"])

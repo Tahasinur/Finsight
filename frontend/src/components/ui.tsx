@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { errorText } from "../api/client";
 import { money, number as fmtNumber, percent } from "../lib/format";
+import { Icon } from "./Icon";
 import s from "./ui.module.css";
 
 export { s as ui };
@@ -32,6 +33,15 @@ export function Card({ title, subtitle, action, children, className }: { title?:
       )}
       {children}
     </section>
+  );
+}
+
+/** A saved result as a PDF. The server names the file. */
+export function DownloadPdf({ href, label = "Download PDF" }: { href: string; label?: string }) {
+  return (
+    <a className={`${s.button} ${s.small}`} href={`/api/reports/${href}`} download>
+      <Icon name="download" size={16} /> {label}
+    </a>
   );
 }
 

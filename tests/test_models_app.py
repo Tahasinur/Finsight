@@ -279,3 +279,27 @@ def test_history_lists_saved_results_and_a_large_ledger_is_complete(tmp_path):
         assert client.post("/api/transactions/import", files={"file": ("a.csv", csv, "text/csv")}).status_code == 200
         listed = client.get("/api/transactions").json()["transactions"]
         assert len(listed) == 300 and listed[0]["date"] >= listed[-1]["date"] and isinstance(listed[0]["amount"], float)
+
+
+def test_reports_download_as_pdf_and_stay_private(tmp_path):
+    with _client(tmp_path, tmp_path / "none") as client:
+        _register(client)
+        assert client.get("/api/reports/latest/rules.pdf").status_code == 404
+        assert client.get("/api/reports/summary.pdf").content.startswith(b"%PDF-")
+        assert client.post("/api/settings/demo-data").status_code == 200
+        assert client.post("/api/plan/rules", json={"reserve_current": 0, "reserve_target": 100, "debt_payment": 0}).status_code == 200
+        assert client.post("/api/plan/budget", json={"monthly_income": 1000, "targets": {"housing": 300}}).status_code == 200
+        assert client.post("/api/plan/goals", json={"goal_name": "Bike $", "target_amount": 500, "current_savings": 0, "max_monthly_saving": 200, "deadline": (date.today() + timedelta(days=200)).isoformat()}).status_code == 200
+        assert client.post("/api/plan/purchase", json={"item_name": "Desk", "category": "Education", "price": 50, "balance": 1000, "days_left": 5, "urgency": 3}).status_code == 200
+        for kind in ["rules", "budget", "goals", "purchase"]:
+            response = client.get(f"/api/reports/latest/{kind}.pdf")
+            assert response.status_code == 200 and response.content.startswith(b"%PDF-"), kind
+            assert response.headers["content-type"] == "application/pdf" and f"finsight_{kind}_" in response.headers["content-disposition"]
+        run_id = client.get("/api/history").json()["entries"][0]["id"]
+        assert client.get(f"/api/reports/run/{run_id}.pdf").status_code == 200
+        assert client.get("/api/reports/summary.pdf").status_code == 200
+
+        client.post("/api/auth/logout")
+        assert client.get(f"/api/reports/run/{run_id}.pdf").status_code == 401
+        _register(client, "other@finsight.test")
+        assert client.get(f"/api/reports/run/{run_id}.pdf").status_code == 404

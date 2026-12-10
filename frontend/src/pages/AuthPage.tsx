@@ -50,7 +50,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   return (
     <div className={styles.wrap}>
       <section className={styles.hero} aria-label="About FinSight">
-        <Logo light animated size={36} />
+        <Link to="/" className={styles.home} aria-label="FinSight home">
+          <Logo light animated size={36} />
+        </Link>
         <div className={styles.message}>
           <h1 className={styles.headline}>Know where your money stands.</h1>
           <p className={styles.lead}>Track transactions, assess repayment risk and plan your goals, with every result explained.</p>

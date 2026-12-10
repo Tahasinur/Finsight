@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, errorText } from "../api/client";
 import type { RiskResult } from "../api/types";
-import { Card, ErrorState, Field, Loading, Metric, Notice, NumberField, PageHeader, Section, ui } from "../components/ui";
+import { DownloadPdf, Card, ErrorState, Field, Loading, Metric, Notice, NumberField, PageHeader, Section, ui } from "../components/ui";
 import { number, percent } from "../lib/format";
 import styles from "./Models.module.css";
 
@@ -139,7 +139,7 @@ export function RiskScore() {
 function Result({ result }: { result: RiskResult }) {
   const largest = Math.max(0.01, ...result.reasons.map((r) => Math.abs(r.effect)));
   return (
-    <Section title="Your result">
+    <Section title="Your result" action={<DownloadPdf href="latest/risk.pdf" />}>
       <div className={`${styles.verdict} ${BAND_CLASS[result.band] ?? styles.caution}`} role="status">
         <div className={styles.verdictLabel}>{result.band} risk</div>
         <div className={styles.verdictValue}>{percent(result.probability, 0)}</div>

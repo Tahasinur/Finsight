@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, errorText } from "../api/client";
 import type { BudgetRun } from "../api/types";
-import { Card, DataTable, ErrorState, Loading, Metric, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
+import { DownloadPdf, Card, DataTable, ErrorState, Loading, Metric, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
 import { money, titleCase } from "../lib/format";
 
 interface BudgetPage {
@@ -96,7 +96,7 @@ function BudgetResultView({ run }: { run: BudgetRun }) {
   const result = run.result;
   const rows = Object.entries(result.allocations).map(([key, amount]) => ({ category: titleCase(key), requested: run.targets[key] ?? 0, allocated: amount }));
   return (
-    <Section title="Suggested plan">
+    <Section title="Suggested plan" action={<DownloadPdf href="latest/budget.pdf" />}>
       <StaleNotice stale={run.stale} what="allocation search" />
       <p style={{ margin: "8px 0 12px" }}>
         <b>Plan status:</b> {result.feasible ? "A plan fits your limits" : "No plan fits these inputs"} <span className={ui.muted}>· {result.status}</span>

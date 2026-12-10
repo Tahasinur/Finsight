@@ -2,10 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../api/client";
+import { useMe } from "../auth";
 import type { Overview as OverviewData, Period } from "../api/types";
-import { Card, ErrorState, Loading, Metric, Notice, PageHeader, Segmented, ui } from "../components/ui";
+import { Card, ErrorState, Loading, Metric, Notice, Segmented, ui } from "../components/ui";
 import { money, parseDay, percent, relativeDay } from "../lib/format";
 import styles from "./Overview.module.css";
+import { OverviewHero } from "./OverviewHero";
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
   { value: "Month", label: "Month" },
@@ -31,6 +33,7 @@ function eyebrow(data: OverviewData): string {
 
 export function Overview() {
   const [params, setParams] = useSearchParams();
+  const me = useMe();
   const requested = params.get("period") as Period | null;
   const period = requested && PERIOD_OPTIONS.some((o) => o.value === requested) ? requested : null;
   const query = useQuery({
@@ -55,18 +58,12 @@ export function Overview() {
 
   return (
     <>
-      <PageHeader
-        eyebrow={eyebrow(data)}
-        title="Overview"
-        caption={`Income, spending and balance ${data.period === "Year" ? `for ${parseDay(data.today).getFullYear()}` : data.period === "30days" ? "over the last 30 days" : "for this month"}.`}
-        actions={
-          <>
-            <Segmented label="Period" options={PERIOD_OPTIONS} value={data.period} onChange={(value) => setParams({ period: value }, { replace: true })} />
-            <Link to="/transactions?add=1" className={ui.primary}>
-              + Add transaction
-            </Link>
-          </>
-        }
+      <OverviewHero
+        name={me.data?.display_name ?? ""}
+        dateLine={eyebrow(data)}
+        balance={data.balance}
+        note={`Starting balance ${money(data.initial_balance, true)} plus every recorded flow`}
+        switcher={<Segmented label="Period" options={PERIOD_OPTIONS} value={data.period} onChange={(value) => setParams({ period: value }, { replace: true })} />}
       />
 
       {data.ledger_rows === 0 && (
@@ -78,12 +75,7 @@ export function Overview() {
         <Notice kind="warning">No transactions fall in this period. Your latest transaction is from {data.latest_transaction ? parseDay(data.latest_transaction).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "an earlier date"}. Switch to Year to see earlier activity.</Notice>
       )}
 
-      <div className={ui.grid4} style={{ marginTop: 16 }}>
-        <div className={styles.hero}>
-          <div className={styles.heroLabel}>Balance</div>
-          <div className={styles.heroValue}>{money(data.balance)}</div>
-          <div className={styles.heroHint}>Starting balance {money(data.initial_balance, true)} plus all recorded flows</div>
-        </div>
+      <div className={ui.grid3} style={{ marginTop: 16 }}>
         <Metric label={`Income · ${word}`} value={money(data.income)} hint={incomeChange.text} tone={incomeChange.tone} />
         <Metric label={`Spending · ${word}`} value={money(data.expenses)} hint={spendChange.text} tone={spendChange.tone} />
         <Metric label="Savings rate" value={percent(data.savings_rate)} hint={savingsHint} tone={data.savings_rate !== null && data.previous.savings_rate !== null ? (data.savings_rate >= data.previous.savings_rate ? "up" : "down") : undefined} />

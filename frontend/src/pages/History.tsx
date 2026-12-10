@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
-import { Card, ErrorState, Loading, Notice, PageHeader, Pager, Segmented, ui, usePaged } from "../components/ui";
+import { DownloadPdf, Card, ErrorState, Loading, Notice, PageHeader, Pager, Segmented, ui, usePaged } from "../components/ui";
 import styles from "./History.module.css";
 
 interface Entry {
@@ -34,7 +34,7 @@ export function History() {
   const query = useQuery({ queryKey: ["history"], queryFn: () => api.get<{ entries: Entry[] }>("/history"), staleTime: 0 });
   const entries = (query.data?.entries ?? []).filter((entry) => filter === "all" || entry.type === filter);
   const pager = usePaged(entries, 20);
-  const header = <PageHeader title="Activity History" caption="Every risk score, purchase check, budget, goal plan and rule review you have run, newest first." />;
+  const header = <PageHeader actions={<DownloadPdf href="summary.pdf" label="Download full report" />} title="Activity History" caption="Every result you have run, newest first. Download any of them as a PDF." />;
 
   if (query.isPending) return <>{header}<Loading /></>;
   if (query.isError) return <>{header}<ErrorState error={query.error} /></>;
@@ -64,7 +64,12 @@ export function History() {
                 </div>
                 <div className={styles.meta}>
                   <time>{when(entry.created_at)}</time>
-                  <Link to={KINDS[entry.type].to}>Open</Link>
+                  <span className={styles.links}>
+                    <Link to={KINDS[entry.type].to}>Open</Link>
+                    <a href={`/api/reports/run/${entry.id}.pdf`} download>
+                      PDF
+                    </a>
+                  </span>
                 </div>
               </li>
             ))}

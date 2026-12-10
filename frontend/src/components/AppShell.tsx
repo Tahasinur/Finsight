@@ -164,7 +164,7 @@ export function AppShell({ user }: { user: User }) {
         )}
 
         <main className={styles.main} id="main">
-          <div className={styles.content}>
+          <div className={styles.content} key={location.pathname}>
             <ErrorBoundary key={location.pathname}>
               <Outlet />
             </ErrorBoundary>

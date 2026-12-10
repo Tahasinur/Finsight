@@ -93,9 +93,10 @@ def spending_breakdown(period_frame: pd.DataFrame) -> list[dict]:
     if expenses.empty:
         return []
     by_category = expenses.groupby("category")["amount"].sum().sort_values(ascending=False)
-    if len(by_category) > 5:
-        top = by_category.iloc[:4]
-        by_category = pd.concat([top, pd.Series({"Other": float(by_category.iloc[4:].sum())})])
+    # Six slices at most (top five + Other) so the Overview radar is a full hexagon.
+    if len(by_category) > 6:
+        top = by_category.iloc[:5]
+        by_category = pd.concat([top, pd.Series({"Other": float(by_category.iloc[5:].sum())})])
     return [{"category": str(name), "amount": round(float(amount), 2)} for name, amount in by_category.items()]
 
 
@@ -229,7 +230,7 @@ def overview(frame: pd.DataFrame, period: str, today: date, initial_balance: flo
         },
         "cash_flow": cash_flow_series(period_frame, start, end, period),
         "spending": spending_breakdown(period_frame),
-        "recent": recent_transactions(frame),
+        "recent": recent_transactions(frame, count=6),
         "goals": [
             {
                 "goal_id": goal["goal_id"],

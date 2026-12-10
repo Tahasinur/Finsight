@@ -1,0 +1,79 @@
+/* Savings rate card: always-visible summary, collapsible line chart. */
+
+.toggle {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  flex: none;
+}
+
+.chevron {
+  display: inline-flex;
+  transition: transform 180ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.headline {
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.headlineNote {
+  font-size: 15px;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.goalMet {
+  color: var(--positive);
+  background: var(--positive-soft);
+}
+
+.goalMissed {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.chart {
+  height: 240px;
+  margin-top: 20px;
+  animation: reveal 220ms ease-out both;
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart { animation: none; }
+  .chevron { transition: none; }
+}

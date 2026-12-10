@@ -1,5 +1,5 @@
-/* Overview dashboard: stat strip + hatched cash-flow chart, balance breakdown, step trend,
-   dot-matrix weekday cards, gradient insight card. */
+/* Overview dashboard: stat strip + hatched cash-flow chart, balance radar, savings rate with
+   compact dot-matrix weekday cards, recent transactions, gradient insight card. */
 
 .note {
   font-size: 13px;
@@ -9,10 +9,14 @@
 /* ---------------------------------------------------------------- Layout */
 
 .rowTop,
-.rowMiddle,
-.rowBottom {
+.rowMiddle {
   display: grid;
   gap: 16px;
+  margin-top: 16px;
+}
+
+/* A notice placed between rows gets the same spacing as a row. */
+.rowNotice {
   margin-top: 16px;
 }
 
@@ -21,16 +25,44 @@
 }
 
 .rowMiddle {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+  /* Left: savings rate + two compact weekday cards; right: recent transactions + insights. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
 }
 
-.rowBottom {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+.stack {
+  display: grid;
+  gap: 16px;
+  align-content: stretch; /* when shorter than the pair, cards grow evenly so bottoms line up */
+  min-width: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-self: start; /* never stretched by a taller left column */
+  min-width: 0;
+}
+
+/* Right column: insights fills whatever height goals leave over. */
+.side {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 16px;
+  min-width: 0;
+}
+
+.side .insight {
+  min-height: 0;
+  gap: 18px;
+}
+
+.side .insightBig {
+  font-size: clamp(52px, 4.6vw, 76px);
 }
 
 @media (max-width: 1180px) {
-  .rowTop,
-  .rowBottom {
+  .rowTop {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -38,14 +70,26 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .rowMiddle > .pair {
+  /* Tablet: recent sits beside the stack, insights spans the row below. */
+  .pair {
+    display: contents;
+  }
+
+  .rowMiddle .recent {
+    align-self: start;
+  }
+
+  /* Tablet: insights and goals share a full-width row below. */
+  .side {
     grid-column: 1 / -1;
-    grid-row: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
   }
 }
 
 @media (max-width: 720px) {
-  .rowMiddle {
+  .rowMiddle,
+  .side {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -148,7 +192,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  background: rgb(255 255 255 / 0.92);
+  background: color-mix(in srgb, var(--surface-raised) 94%, transparent);
   backdrop-filter: blur(8px);
   border: 1px solid var(--line-soft);
   border-radius: 999px;
@@ -235,53 +279,56 @@
 
 /* ---------------------------------------------------------------- Dot-matrix cards */
 
-.pair {
-  display: grid;
-  gap: 16px;
-}
-
-.dotCard {
+.mini {
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
 }
 
-.dotBody {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 16px;
-  margin-top: 14px;
-  flex: 1;
+.mini .miniBody {
+  margin-top: auto; /* when the stack stretches, keep value + dots at the bottom */
+  padding-top: 10px;
 }
 
-.big {
-  font-size: clamp(36px, 3.6vw, 52px);
-  font-weight: 500;
-  letter-spacing: -0.05em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.dotCenter {
+.miniHead {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.versus {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  text-align: right;
-}
-
-.versus strong {
-  font-size: 22px;
+.miniTitle {
+  font-size: 15px;
   font-weight: 500;
-  letter-spacing: -0.03em;
+  color: var(--ink-3);
+}
+
+.miniBody {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.miniValue {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.miniVersus {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.recent {
+  min-width: 0;
 }
 
 .dots {
@@ -321,16 +368,20 @@
   background: var(--line);
 }
 
-@media (max-width: 520px) {
-  .dotBody {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
+.dotsCompact {
+  gap: 6px;
+  height: 40px;
+  flex: none;
+}
 
-  .dotCenter {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    align-items: flex-start;
-  }
+.dotsCompact .dotCol {
+  grid-template-columns: repeat(2, 6px);
+  gap: 2px;
+}
+
+.dotsCompact .dotCol span {
+  width: 6px;
+  height: 6px;
 }
 
 /* ---------------------------------------------------------------- Insight card */
@@ -500,12 +551,30 @@
   color: var(--ink);
 }
 
+.goalsCard {
+  padding: 18px 20px;
+}
+
+.goalsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.goalsLink {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 .goal {
-  padding: 12px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--line-soft);
 }
 
-.goal:first-of-type {
+.goalsHead + .goal {
   border-top: 0;
   padding-top: 0;
 }
@@ -513,12 +582,24 @@
 .goalHead {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .goalPercent {
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.goalsMore {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.goalsMore:hover {
+  color: var(--ink);
 }

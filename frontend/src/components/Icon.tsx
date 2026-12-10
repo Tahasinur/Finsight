@@ -1,7 +1,14 @@
 import type { IconName } from "../nav";
 
 // Stroke icons drawn on a 24px grid (outline style, 1.8 stroke).
-const PATHS: Record<IconName | "logout" | "menu" | "close" | "plus" | "download" | "upload" | "trash" | "edit" | "sun" | "moon", string> = {
+const PATHS: Record<IconName | "logout" | "menu" | "close" | "plus" | "download" | "upload" | "trash" | "edit" | "sun" | "moon" | "food" | "car" | "heart" | "book" | "film" | "chevron" | "check", string> = {
+  check: "M20 6 9 17l-5-5",
+  chevron: "M6 9l6 6 6-6",
+  food: "M5 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M7 12v9M17 21V3c-2 1.5-3 4-3 7v3h3",
+  car: "M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2.5-5h13L21 12v5M3 12h18",
+  heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z",
+  book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",
+  film: "M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4",
   home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
   list: "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01",
   broom: "M14 4l6 6M11.5 6.5l6 6L9 21H4v-5zM7 14l3 3",

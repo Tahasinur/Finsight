@@ -130,7 +130,7 @@ export function AppShell({ user }: { user: User }) {
 
       <aside className={styles.sidebar}>
         <Link to="/overview" className={styles.brand} aria-label="FinSight home">
-          <Logo animated />
+          <Logo light animated />
         </Link>
         <nav className={styles.nav} aria-label="Main">
           {primary.map((area) => areaLink(area, styles.link, styles.active))}

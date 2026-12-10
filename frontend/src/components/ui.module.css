@@ -1,30 +1,150 @@
 /* Shared primitives: page header, cards, metrics, notices, forms, tables, buttons. */
 
 .pageHeader {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
+  padding: clamp(18px, 3vw, 30px);
+  border-radius: 18px;
+  color: #d5ddf0;
+  background: linear-gradient(120deg, #0f1d3a 0%, #14306b 58%, var(--header-end, #1a4fd0) 125%);
+  animation: banner-in 0.35s ease-out;
+}
+
+/* Each area keeps the navy and takes its own accent. */
+.pageHeader[data-area="transactions"] {
+  --header-end: #0e7490;
+  --header-glow: rgb(94 234 212 / 0.4);
+}
+
+.pageHeader[data-area="insights"] {
+  --header-end: #4338ca;
+  --header-glow: rgb(129 140 248 / 0.45);
+}
+
+.pageHeader[data-area="planning"] {
+  --header-end: #0f766e;
+  --header-glow: rgb(45 212 191 / 0.4);
+}
+
+.pageHeader[data-area="account"] {
+  --header-end: #5b3fa8;
+  --header-glow: rgb(167 139 250 / 0.4);
+}
+
+.pageHeader[data-area="admin"] {
+  --header-end: #334e73;
+  --header-glow: rgb(123 163 245 / 0.38);
+}
+
+/* Fine grid and a slow-moving glow, as on the landing page. */
+.pageHeader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: linear-gradient(110deg, transparent 20%, #000);
+  mask-image: linear-gradient(110deg, transparent 20%, #000);
+}
+
+.pageHeader::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 360px;
+  height: 360px;
+  right: -90px;
+  top: -170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--header-glow, rgb(123 163 245 / 0.45)), transparent 65%);
+  animation: glow-drift 11s ease-in-out infinite alternate;
+}
+
+.headerText {
+  min-width: 0;
 }
 
 .eyebrow {
   font: 600 13px/1.2 var(--font-display);
-  color: var(--brand-600);
+  color: #a9b6d8;
   margin-bottom: 8px;
 }
 
 .title {
-  font-size: 24px;
+  color: #fff;
+  font-size: clamp(22px, 3vw, 30px);
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .caption {
-  color: var(--muted);
+  color: #c3cde8;
   margin-top: 6px;
-  max-width: 68ch;
+  max-width: 62ch;
+}
+
+.headerText .actions {
+  margin-top: 16px;
+}
+
+/* Buttons on the dark banner. */
+.headerText .button {
+  background: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.25);
+  color: #fff;
+}
+
+.headerText .button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.2);
+  border-color: rgb(255 255 255 / 0.4);
+  color: #fff;
+}
+
+.headerText .primary {
+  background: #fff;
+  border-color: #fff;
+  color: var(--brand-900);
+}
+
+.headerText .primary:hover:not(:disabled) {
+  background: var(--brand-100);
+  border-color: var(--brand-100);
+  color: var(--brand-900);
+}
+
+.headerArt {
+  flex: none;
+  margin: -8px 0;
+}
+
+@media (max-width: 760px) {
+  .headerArt {
+    position: absolute;
+    right: -30px;
+    top: 6px;
+    z-index: -1;
+    opacity: 0.28;
+  }
+}
+
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes glow-drift {
+  to {
+    transform: translate(-120px, 60px) scale(1.15);
+  }
 }
 
 .card {
@@ -581,15 +701,6 @@
 }
 
 @media (max-width: 640px) {
-  .title {
-    font-size: 24px;
-  }
-
-  .pageHeader {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .button {
     white-space: normal;
     text-align: center;
@@ -761,4 +872,91 @@
     border-color: var(--brand-200);
     box-shadow: 0 8px 24px -16px rgb(16 31 60 / 0.35);
   }
+}
+
+/* ---- Colour in the content ---- */
+.card {
+  background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+  border-color: #dfe6f3;
+}
+
+.metric {
+  --accent: #1a4fd0;
+  --tint: #eef4ff;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(150deg, var(--tint), #ffffff 62%);
+}
+
+.metric::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+.grid > .metric:nth-child(4n + 2) {
+  --accent: #0e9384;
+  --tint: #e9faf6;
+}
+
+.grid > .metric:nth-child(4n + 3) {
+  --accent: #6a58c9;
+  --tint: #f2efff;
+}
+
+.grid > .metric:nth-child(4n + 4) {
+  --accent: #dc8a1d;
+  --tint: #fff6e6;
+}
+
+.cardTitle,
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.cardTitle::before,
+.sectionTitle::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 1em;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #1a4fd0, #0e9384);
+}
+
+.table th {
+  background: #edf2fd;
+  color: #1c3566;
+}
+
+.table tr:hover td {
+  background: #f3f7ff;
+}
+
+.tableWrap,
+.details {
+  border-color: #dfe6f3;
+}
+
+.segmented {
+  background: #e9eefa;
+}
+
+.segmentActive {
+  color: #fff;
+  background: linear-gradient(135deg, #1a4fd0, #2461e0);
+}
+
+.primary {
+  background: linear-gradient(135deg, #1a4fd0, #2f6be8);
+  border-color: transparent;
+  box-shadow: 0 8px 18px -12px rgb(26 79 208 / 0.9);
+}
+
+.input {
+  border-color: #d8e0ee;
 }

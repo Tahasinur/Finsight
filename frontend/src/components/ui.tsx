@@ -1,4 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import { areaOf } from "../nav";
+import { PageArt, type ArtKind } from "./PageArt";
 import { errorText } from "../api/client";
 import { money, number as fmtNumber, percent } from "../lib/format";
 import { Icon } from "./Icon";
@@ -7,14 +10,19 @@ import s from "./ui.module.css";
 export { s as ui };
 
 export function PageHeader({ title, caption, eyebrow, actions }: { title: string; caption?: ReactNode; eyebrow?: string; actions?: ReactNode }) {
+  const slug = useLocation().pathname.split("/")[1] ?? "";
+  const kind: ArtKind = areaOf(slug)?.id ?? "overview";
   return (
-    <header className={s.pageHeader}>
-      <div>
+    <header className={s.pageHeader} data-area={kind}>
+      <div className={s.headerText}>
         {eyebrow && <div className={s.eyebrow}>{eyebrow}</div>}
         <h1 className={s.title}>{title}</h1>
         {caption && <p className={s.caption}>{caption}</p>}
+        {actions && <div className={s.actions}>{actions}</div>}
       </div>
-      {actions && <div className={s.actions}>{actions}</div>}
+      <div className={s.headerArt}>
+        <PageArt kind={kind} />
+      </div>
     </header>
   );
 }

@@ -3,6 +3,12 @@
 What has changed in FinSight AI, newest first. Add an entry here with every push.
 Current status and upcoming work are in [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-11 · Themed design on every page
+
+- Every page opens with an animated, coloured header. Each area has its own accent and drawing: transactions (teal), insights (indigo), planning (green), account (violet), admin (slate).
+- Navy side menu and bottom bar, tinted page background, coloured accents on cards, tables and buttons.
+- Checked 17 signed-in pages at six widths (320 to 1920 px) in a desktop browser.
+
 ## 2026-12-11 · PDF reports, landing page and motion
 
 ### Added

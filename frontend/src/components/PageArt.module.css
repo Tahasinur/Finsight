@@ -1,0 +1,87 @@
+.art {
+  width: 220px;
+  height: 130px;
+  flex: none;
+}
+
+.art * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.slide {
+  animation: slide 0.6s ease-out both;
+}
+
+.art .grow {
+  transform-origin: bottom;
+  animation: grow 0.7s ease-out both;
+}
+
+.draw {
+  stroke-dasharray: 1;
+  animation: draw 1.4s ease-out 0.3s both;
+}
+
+.dash {
+  stroke-dasharray: 7 7;
+  animation: march 2.4s linear infinite;
+}
+
+.pulse {
+  animation: pulse 2.4s ease-in-out infinite alternate;
+}
+
+.bob {
+  animation: bob 2.2s ease-in-out infinite alternate;
+}
+
+.art .orbit {
+  transform-box: view-box;
+  transform-origin: 148px 65px;
+  animation: turn 16s linear infinite;
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(34px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes pulse {
+  to {
+    transform: scale(1.18);
+    opacity: 0.75;
+  }
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

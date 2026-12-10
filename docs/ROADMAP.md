@@ -49,6 +49,7 @@ Phases follow the project proposal.
 | Faster ledger, unusual-activity and spending requests | ✅ |
 | Blank screen when switching pages | ✅ Fixed |
 | PDF reports of every result | ✅ |
+| Themed, animated headers on every page | 👀 Try it and say what still needs work |
 | Landing page, dashboard panel and animation | 👀 Try it and say what still needs work |
 | Forgotten-password flow | Not planned for now (team decision) |
 

@@ -103,11 +103,13 @@ def anomaly_scores(features: pd.DataFrame, params: dict, seed: int = RANDOM_SEED
     return -forest.fit(features).score_samples(features)
 
 
-def explain_payment(features: pd.DataFrame, row) -> str:
-    """The feature where this payment sits furthest from the person's typical one."""
+def explain_payments(features: pd.DataFrame, rows: list) -> list[str]:
+    """For each row, the feature where that payment sits furthest from the person's typical one."""
+    if not rows:
+        return []
     spread = features.std(ddof=0).replace(0, np.nan)
-    distance = ((features.loc[row] - features.median()) / spread).abs().fillna(0)
-    return FEATURE_REASONS[str(distance.idxmax())]
+    distance = ((features.loc[rows] - features.median()) / spread).abs().fillna(0)
+    return [FEATURE_REASONS[str(name)] for name in distance.idxmax(axis=1)]
 
 
 def _score_user(group: pd.DataFrame, params: dict) -> pd.DataFrame:

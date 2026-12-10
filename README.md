@@ -65,24 +65,24 @@ On macOS or Linux, activate the environment with `source .venv/bin/activate`.
 
 ## App pages
 
-The sidebar groups every page into sections (`frontend/src/nav.ts`). In React each page lives at `/<slug>`; old `?nav=<slug>` links redirect there.
+The menu shows a few areas; related pages are tabs inside them (`frontend/src/nav.ts`). On phones the areas are a bottom bar. Each page lives at `/<slug>`; old `?nav=<slug>` links redirect there.
 
-| Section | Page | Slug | Status |
+| Area | Page | Slug | What it does |
 |---|---|---|---|
-| Workspace | Overview | `overview` | Ledger-backed snapshot with a Month / 30 days / Year switcher (`?period=Month\|30days\|Year`) |
-| Workspace | Transactions | `transactions` | Ledger CRUD, filters, CSV import/export |
-| Workspace | Clean My Data | `data` | Preprocessing walkthrough (imputation, encoding, scaling, monthly features) |
-| Insights | Spending Profile | `spending` | Population segment from your card history; month-by-month K-Means pattern |
-| Insights | Risk Score | `risk` | Calibrated model of a missed card payment, with reasons |
-| Insights | Unusual Transactions | `unusual` | Isolation Forest on your own payments; repeat-payment rule check |
-| Insights | Smart Categorization | `categorize` | Text classifier suggestions; also used on CSV import |
-| Plan & decide | Should I Buy This? | `buy` | Affordability checks plus your Risk Score |
-| Plan & decide | Budget Helper | `budget` | CSP budget search |
-| Plan & decide | Money Rules | `rules` | Rule engine |
-| Plan & decide | Goals | `goals` | A* goal planner |
-| FinSight AI | FinSight AI | `ai` | Brief combining the latest tool runs |
-| Account | Settings / Profile | `settings`, `profile` | Preferences, categories, data export, account |
-| Admin | Admin Console / Model Lab | `admin`, `model-evaluation` | Administrators only |
+| Overview | Overview | `overview` | Balance, income, spending and goals, with a Month / 30 days / Year switch |
+| Transactions | Ledger | `transactions` | Add, edit, delete, import and export |
+| Transactions | Categorization | `categorize` | Suggestions from descriptions; also used on CSV import |
+| Transactions | Unusual activity | `unusual` | Isolation Forest on your own payments, plus a repeat-payment rule |
+| Transactions | Data preparation | `data` | Imputation, encoding, scaling and monthly features |
+| Insights | Risk score | `risk` | Calibrated chance of a missed card payment, with reasons |
+| Insights | Spending profile | `spending` | Segment from your card history; month-by-month pattern |
+| Insights | Financial brief | `ai` | Summary of your latest results |
+| Planning | Purchase check | `buy` | Affordability checks plus your risk score |
+| Planning | Budget | `budget` | CSP budget search |
+| Planning | Goals | `goals` | A* savings planner |
+| Planning | Financial rules | `rules` | Rule engine |
+| Account menu | Profile, Settings, Activity history | `profile`, `settings`, `history` | Account, preferences and past results |
+| Admin | Console, Model Lab | `admin`, `model-evaluation` | Administrators only |
 
 The SQLite database location is set once in `utils/paths.py` (`AUTH_DB_FILENAME`).
 

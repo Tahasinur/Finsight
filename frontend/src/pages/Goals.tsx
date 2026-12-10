@@ -43,7 +43,7 @@ export function Goals() {
 
   return (
     <>
-      <PageHeader title="Goals" caption="Choose a goal and see a monthly saving route that fits your limit and target date." />
+      <PageHeader title="Goals" caption="Plan the monthly savings needed to reach a goal by your target date." />
       <p className={ui.muted} style={{ marginBottom: 12 }}>
         Your latest month left {money(page.baseline)} after spending. Current goal savings must be entered by you.
       </p>
@@ -69,7 +69,7 @@ export function Goals() {
           )}
           <div className={ui.actions}>
             <button type="submit" className={ui.primary} disabled={plan.isPending}>
-              {plan.isPending ? "Finding a route…" : "Find my route"}
+              {plan.isPending ? "Finding a route…" : "Create plan"}
             </button>
           </div>
         </form>

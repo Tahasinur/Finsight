@@ -67,7 +67,8 @@ def fit_spending_clusters(
 	model = KMeans(n_clusters=3, random_state=42, n_init=20)
 	pipeline = Pipeline(
 		steps=[
-			("imputer", SimpleImputer(strategy="median")),
+			# A ratio is empty in every month when there is no income; keep the column.
+			("imputer", SimpleImputer(strategy="median", keep_empty_features=True)),
 			("scaler", MinMaxScaler()),
 			("kmeans", model),
 		]

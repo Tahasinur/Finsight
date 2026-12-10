@@ -351,7 +351,7 @@ function PlanningTab() {
       <div className={ui.grid2}>
         <Card title="Budget search (constraint satisfaction)">
           {!budget ? (
-            <p className={ui.muted}>Run Budget Helper with your current ledger to see it here.</p>
+            <p className={ui.muted}>Run Budget Planner with your current ledger to see it here.</p>
           ) : (
             <>
               <div className={ui.grid2}>
@@ -388,7 +388,7 @@ function PlanningTab() {
       </div>
       <Section title="Rule engine">
         {!rules ? (
-          <p className={ui.muted}>Run Money Rules with your current ledger to see it here.</p>
+          <p className={ui.muted}>Run Financial Rules with your current ledger to see it here.</p>
         ) : (
           <>
             <div className={ui.grid2}>

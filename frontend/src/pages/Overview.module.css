@@ -1,28 +1,30 @@
 .hero {
-  background: var(--brand-900);
-  color: #d1fae5;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brand-700);
   border-radius: var(--radius-lg);
-  padding: 20px 22px;
+  padding: 14px 18px;
   min-width: 0;
 }
 
 .heroLabel {
   font-size: 13px;
-  color: #a7f3d0;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .heroValue {
-  font: 800 clamp(22px, 6vw, 30px) / 1.2 var(--font-display);
+  font: 600 clamp(22px, 6vw, 28px) / 1.2 var(--font-display);
   font-variant-numeric: tabular-nums;
-  color: #fff;
+  letter-spacing: -0.01em;
   margin-top: 6px;
   overflow-wrap: anywhere;
 }
 
 .heroHint {
   font-size: 12.5px;
-  margin-top: 8px;
-  color: #a7f3d0;
+  margin-top: 6px;
+  color: var(--muted);
 }
 
 .layout {
@@ -57,7 +59,7 @@
 }
 
 .donutTotal {
-  font: 800 22px var(--font-display);
+  font: 600 22px var(--font-display);
 }
 
 .legend {
@@ -192,7 +194,7 @@
 
 .goalPercent {
   flex: none;
-  font: 800 15px var(--font-display);
+  font: 600 15px var(--font-display);
   color: var(--brand-700);
 }
 
@@ -205,8 +207,7 @@
 
 @media (max-width: 640px) {
   .hero {
-    grid-column: 1 / -1;
-    padding: 16px;
+    padding: 14px;
   }
 
   .chart {

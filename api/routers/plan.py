@@ -242,7 +242,7 @@ def brief(session: Session = Depends(current_session)) -> dict:
     frame = session.ledger()
     fingerprint = transaction_fingerprint(frame)
     runs, stale = {}, []
-    labels = {"purchase": "Should I Buy This?", "budget": "Budget Helper", "rules": "Money Rules", "goals": "Goals"}
+    labels = {"purchase": "Purchase Check", "budget": "Budget Planner", "rules": "Financial Rules", "goals": "Goals"}
     for key in MODULES:
         run = _latest(session, key, fingerprint)
         if run is None or (key == "purchase" and "checks" not in run):

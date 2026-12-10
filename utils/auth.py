@@ -30,8 +30,14 @@ MAX_AVATAR_BYTES = 5 * 1024 * 1024
 SUPPORTED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
+_READY_STORES: set[str] = set()
+
+
 def initialize_auth_store(db_path: str | Path = AUTH_DB_PATH) -> None:
     path = Path(db_path)
+    key = str(path.resolve())
+    if key in _READY_STORES and path.is_file():
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     with _connect(path) as connection:
         connection.execute(
@@ -168,6 +174,7 @@ def initialize_auth_store(db_path: str | Path = AUTH_DB_PATH) -> None:
             """
         )
     migrate_existing_csv_ledgers(path)
+    _READY_STORES.add(key)
 
 
 def _session_hash(token: str) -> str:
@@ -892,6 +899,20 @@ def get_latest_analysis_run(
     payload["_persisted_run_id"] = row["run_id"]
     payload["_created_at"] = row["created_at"]
     return payload
+
+
+def list_analysis_runs(user_id: str, db_path: str | Path = AUTH_DB_PATH, limit: int = 200) -> list[dict]:
+    """This account's saved results, newest first, as stored."""
+    with _connect(Path(db_path)) as connection:
+        rows = connection.execute(
+            "SELECT run_id, module_type, result_payload, created_at FROM analysis_runs "
+            "WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (user_id, limit),
+        ).fetchall()
+    return [
+        {"id": row["run_id"], "module": row["module_type"], "payload": json.loads(row["result_payload"]), "created_at": row["created_at"]}
+        for row in rows
+    ]
 
 
 def export_user_data(user_id: str, db_path: str | Path = AUTH_DB_PATH) -> bytes:

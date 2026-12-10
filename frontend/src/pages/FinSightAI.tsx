@@ -25,19 +25,19 @@ interface Brief {
 
 export function FinSightAI() {
   const query = useQuery({ queryKey: ["ai-brief"], queryFn: () => api.get<Brief>("/ai/brief") });
-  if (query.isPending) return <Loading label="Putting your brief together…" />;
+  if (query.isPending) return <Loading label="Preparing your brief" />;
   if (query.isError) return <ErrorState error={query.error} />;
   const brief = query.data;
   const { purchase, budget, rules, goals } = brief.runs;
 
   return (
     <>
-      <PageHeader title="FinSight AI" caption="Your financial brief: a plain-language summary of your money and the planning tools you have run." />
+      <PageHeader title="Financial Brief" caption="A summary of your finances and the results of the tools you have run." />
       {brief.stale.length > 0 && <Notice kind="warning">Your transactions changed since you last ran {brief.stale.join(", ")}. Run them again to include their results here.</Notice>}
 
       <Section title="Top actions">
         {brief.actions.length === 0 ? (
-          <Notice>No evidence-backed actions yet. Run Money Rules, Budget Helper, Goals or a purchase check to build this list.</Notice>
+          <Notice>No evidence-backed actions yet. Run Financial Rules, Budget Planner, Goals or a purchase check to build this list.</Notice>
         ) : (
           <div className={ui.grid3}>
             {brief.actions.map((action, index) => (
@@ -78,9 +78,9 @@ export function FinSightAI() {
       </Section>
 
       <div className={ui.grid2} style={{ marginTop: 28 }}>
-        <Card title="Budget suggestions" action={<Link to="/budget" className={ui.ghost}>Budget Helper</Link>}>
+        <Card title="Budget suggestions" action={<Link to="/budget" className={ui.ghost}>Budget Planner</Link>}>
           {!budget ? (
-            <p className={ui.muted}>Run Budget Helper to add an allocation here.</p>
+            <p className={ui.muted}>Run Budget Planner to add an allocation here.</p>
           ) : budget.result.feasible ? (
             <DataTable rows={Object.entries(budget.result.allocations).map(([k, v]) => ({ k: titleCase(k), v }))} columns={[{ key: "k", label: "Allocation" }, { key: "v", label: "Amount", format: "money" }]} />
           ) : (
@@ -102,9 +102,9 @@ export function FinSightAI() {
             </>
           )}
         </Card>
-        <Card title="Saving recommendations" action={<Link to="/rules" className={ui.ghost}>Money Rules</Link>}>
+        <Card title="Saving recommendations" action={<Link to="/rules" className={ui.ghost}>Financial Rules</Link>}>
           {!rules ? (
-            <p className={ui.muted}>Run Money Rules to include your reserve and debt checks.</p>
+            <p className={ui.muted}>Run Financial Rules to include your reserve and debt checks.</p>
           ) : brief.triggered_rules.length === 0 ? (
             <Notice kind="success">No rules were triggered in your latest check.</Notice>
           ) : (

@@ -143,7 +143,9 @@ def suggest_categories(artifacts_dir: Path, descriptions: list[str], types: list
         return None
     from ml.categorizer import predict_categories
 
-    return predict_categories(bundle, descriptions, types)
+    distinct = list(dict.fromkeys(zip(descriptions, types)))
+    answers = dict(zip(distinct, predict_categories(bundle, [d for d, _ in distinct], [t for _, t in distinct])))
+    return [answers[pair] for pair in zip(descriptions, types)]
 
 
 def history_categories(ledger: pd.DataFrame) -> dict[str, tuple[str, float, int]]:
@@ -197,7 +199,7 @@ def flag_unusual(artifacts_dir: Path, ledger: pd.DataFrame) -> dict | None:
     settings = load_artifact(artifacts_dir, "anomaly", "settings.json")
     if settings is None:
         return None
-    from ml.anomaly import MIN_HISTORY, anomaly_scores, explain_payment, payment_features
+    from ml.anomaly import MIN_HISTORY, anomaly_scores, explain_payments, payment_features
 
     expenses = ledger.loc[ledger["type"] == "expense"].dropna(subset=["date", "amount"]) if not ledger.empty else ledger
     result = {"min_history": MIN_HISTORY, "checked": int(len(expenses)), "ready": len(expenses) >= MIN_HISTORY, "threshold": settings["threshold"], "flags": []}
@@ -212,7 +214,8 @@ def flag_unusual(artifacts_dir: Path, ledger: pd.DataFrame) -> dict | None:
     features = payment_features(expenses["date"], expenses["amount"], expenses["description"], expenses["category"])
     scores = anomaly_scores(features, settings["params"])
     flagged = np.flatnonzero(scores >= settings["threshold"])
-    for row in sorted(flagged, key=lambda i: -scores[i]):
+    ordered = sorted(flagged, key=lambda i: -scores[i])
+    for row, reason in zip(ordered, explain_payments(features, [features.index[i] for i in ordered])):
         record = expenses.iloc[row]
         result["flags"].append(
             {
@@ -221,7 +224,7 @@ def flag_unusual(artifacts_dir: Path, ledger: pd.DataFrame) -> dict | None:
                 "category": record["category"],
                 "amount": float(record["amount"]),
                 "score": float(scores[row]),
-                "reason": explain_payment(features, features.index[row]),
+                "reason": reason,
             }
         )
     return result

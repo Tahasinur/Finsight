@@ -78,7 +78,7 @@ describe("risk score", () => {
   it("scores the history that was entered and explains the result", async () => {
     const calls = mockApi({ "GET /insights/risk": form, "POST /insights/risk/score": result });
     renderPage("/risk", <RiskScore />);
-    await userEvent.click(await screen.findByRole("button", { name: "Calculate my risk score" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Calculate risk score" }));
     expect(await screen.findByText("Elevated risk")).toBeInTheDocument();
     expect(screen.getByText("35%")).toBeInTheDocument();
     expect(screen.getByText("raises 21 pts")).toBeInTheDocument();
@@ -89,6 +89,6 @@ describe("risk score", () => {
     mockApi({ "GET /insights/risk": { ...form, model_connected: false } });
     renderPage("/risk", <RiskScore />);
     expect(await screen.findByText(/python -m ml.train/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Calculate my risk score" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Calculate risk score" })).toBeDisabled();
   });
 });

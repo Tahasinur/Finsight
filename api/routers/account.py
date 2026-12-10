@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from api.deps import Session, current_session, public_user
 from models.rule_engine import RuleThresholds
+from services.history import history_entries
 from services.ledger import PERIOD_FROM_PREFERENCE
 from utils.auth import (
     MAX_AVATAR_BYTES,
@@ -23,6 +24,7 @@ from utils.auth import (
     get_user_categories,
     get_user_preferences,
     get_user_thresholds,
+    list_analysis_runs,
     save_user_preferences,
     save_user_thresholds,
     update_user_profile,
@@ -39,10 +41,10 @@ def module_status(artifacts_dir) -> list[dict]:
     return [
         {"module": "Risk Score", "status": model("risk", "model.joblib"), "uses": "Your card history form"},
         {"module": "Spending Profile", "status": model("clustering", "uci_behaviour_segments.joblib"), "uses": "Your saved card history and monthly ledger"},
-        {"module": "Should I Buy This?", "status": "Ready", "uses": "Your ledger, balance and latest risk score"},
-        {"module": "Smart Categorization", "status": model("categorizer", "model.joblib"), "uses": "Transaction descriptions"},
-        {"module": "Unusual Transactions", "status": model("anomaly", "settings.json"), "uses": "This account's expenses (20 or more)"},
-        {"module": "Budget Helper", "status": "Ready when inputs are entered", "uses": "Your budget targets"},
+        {"module": "Purchase Check", "status": "Ready", "uses": "Your ledger, balance and latest risk score"},
+        {"module": "Categorization", "status": model("categorizer", "model.joblib"), "uses": "Transaction descriptions"},
+        {"module": "Unusual Activity", "status": model("anomaly", "settings.json"), "uses": "This account's expenses (20 or more)"},
+        {"module": "Budget Planner", "status": "Ready when inputs are entered", "uses": "Your budget targets"},
         {"module": "Goals", "status": "Ready when a goal is saved", "uses": "Your goals and savings limit"},
     ]
 
@@ -121,6 +123,11 @@ def starting_balance(body: BalanceBody, session: Session = Depends(current_sessi
         return save_user_preferences(session.user_id, initial_balance=body.initial_balance, db_path=session.db_path)
     except ValueError as error:
         raise _bad_request(error) from None
+
+
+@router.get("/history")
+def history(session: Session = Depends(current_session)) -> dict:
+    return {"entries": history_entries(list_analysis_runs(session.user_id, session.db_path))}
 
 
 # ---------------------------------------------------------------- Settings

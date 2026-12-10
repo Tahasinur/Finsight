@@ -56,7 +56,7 @@ export function SmartCategorization() {
 
   return (
     <>
-      <PageHeader title="Smart Categorization" caption="Suggests a category from each description. Imported bank files are categorised the same way; nothing changes until you accept it." />
+      <PageHeader title="Categorization" caption="Category suggestions from transaction descriptions. Nothing changes until you accept it." />
       {query.data && !query.data.model_connected && (
         <div style={{ marginBottom: 16 }}>
           <Notice kind="warning">

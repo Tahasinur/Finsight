@@ -1,52 +1,57 @@
-/* FinSight teal design tokens + base element styles. Component styles live in CSS modules. */
+/* FinSight design tokens + base element styles. Component styles live in CSS modules.
+   Neutral greys carry the interface; one blue marks actions; green and red mean money in and out. */
 :root {
-  --brand-950: #052e26;
-  --brand-900: #083d33;
-  --brand-700: #0d5c4e;
-  --brand-600: #0f766e;
-  --brand-500: #14a38b;
-  --brand-400: #2dd4bf;
-  --brand-200: #a7f3d0;
-  --brand-100: #e6f7f2;
-  --brand-50: #f0fbf7;
+  --brand-950: #0a1428;
+  --brand-900: #101f3c;
+  --brand-700: #1a4fd0;
+  --brand-600: #2461e0;
+  --brand-500: #3b76ee;
+  --brand-400: #7ba3f5;
+  --brand-200: #c9d8fb;
+  --brand-100: #e9f0fd;
+  --brand-50: #f5f8fe;
 
-  --ink: #0f172a;
-  --ink-2: #334155;
-  --ink-3: #475569;
-  --muted: #64748b;
-  --faint: #94a3b8;
-  --line: #e2e8f0;
-  --line-soft: #eef2f6;
-  --subtle: #f1f5f9;
-  --canvas: #f6f8f7;
+  --ink: #101828;
+  --ink-2: #344054;
+  --ink-3: #475467;
+  --muted: #5d6b82;
+  --faint: #98a2b3;
+  --line: #e4e7ec;
+  --line-soft: #eef0f4;
+  --subtle: #f2f4f7;
+  --canvas: #f7f8fa;
   --surface: #ffffff;
 
-  --positive: #0d5c4e;
-  --negative: #dc2626;
-  --negative-soft: #fee2e2;
-  --warning: #b45309;
-  --warning-soft: #fef3c7;
-  --info-soft: #e0f2fe;
-  --info: #075985;
+  --positive: #067647;
+  --positive-soft: #e7f6ee;
+  --negative: #c0352b;
+  --negative-soft: #fdeceb;
+  --warning: #a15c07;
+  --warning-soft: #fdf3e1;
+  --info-soft: #e9f0fd;
+  --info: #163a8f;
 
-  --chart-1: #0d5c4e;
-  --chart-2: #2dd4bf;
-  --chart-3: #f59e0b;
-  --chart-4: #7c3aed;
-  --chart-5: #cbd5e1;
-  --chart-spend: #f87171;
+  --chart-1: #1a4fd0;
+  --chart-2: #0e9384;
+  --chart-3: #dc8a1d;
+  --chart-4: #6a58c9;
+  --chart-5: #c3cad6;
+  --chart-spend: #d4594c;
 
-  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Manrope", "DM Sans", system-ui, sans-serif;
+  /* The platform's own interface font: nothing to download, and it matches the rest of the device. */
+  --font-body: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --radius-sm: 8px;
-  --radius: 10px;
-  --radius-lg: 12px;
-  --shadow-sm: none;
-  --shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 4px 16px rgb(15 23 42 / 0.04);
-  --focus: 0 0 0 3px rgb(45 212 191 / 0.45);
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 10px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow: 0 4px 6px -2px rgb(16 24 40 / 0.05), 0 12px 16px -4px rgb(16 24 40 / 0.1);
+  --focus: 0 0 0 3px rgb(59 118 238 / 0.35);
 
-  --sidebar-width: 260px;
+  --sidebar-width: 232px;
+  --topbar-height: 56px;
+  --bottomnav-height: 60px;
   --content-max: 1240px;
 }
 
@@ -56,10 +61,14 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 html,
 body,
 #root {
-  height: 100%;
+  min-height: 100%;
 }
 
 body {
@@ -67,9 +76,10 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -79,7 +89,7 @@ h4 {
   font-family: var(--font-display);
   color: var(--ink);
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 p {
@@ -98,6 +108,10 @@ textarea {
   color: inherit;
 }
 
+img {
+  max-width: 100%;
+}
+
 :focus-visible {
   outline: none;
   box-shadow: var(--focus);
@@ -114,4 +128,14 @@ table {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

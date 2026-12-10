@@ -4,8 +4,15 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, errorText } from "../api/client";
 import type { User } from "../api/types";
 import { ME_KEY } from "../auth";
+import { Logo } from "../components/Logo";
 import { Field, Notice, ui } from "../components/ui";
 import styles from "./AuthPage.module.css";
+
+const POINTS = [
+  ["Risk score", "The chance of a missed card repayment, and what drives it."],
+  ["Purchase check", "Whether a purchase fits your balance and your goals."],
+  ["Spending insight", "Categories, unusual payments and your spending profile."],
+];
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [email, setEmail] = useState("");
@@ -42,37 +49,28 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className={styles.wrap}>
-      <section className={styles.hero}>
-        <div className={styles.brand}>
-          <span className={styles.logo}>F</span> FinSight AI
+      <section className={styles.hero} aria-label="About FinSight">
+        <Logo light animated size={36} />
+        <div className={styles.message}>
+          <h1 className={styles.headline}>Know where your money stands.</h1>
+          <p className={styles.lead}>Track transactions, assess repayment risk and plan your goals, with every result explained.</p>
+          <ul className={styles.points}>
+            {POINTS.map(([title, text]) => (
+              <li key={title}>
+                <b>{title}</b>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div>
-          <div className={styles.eyebrow}>Personal finance, made explainable</div>
-          <h1 className={styles.headline}>Make your next money decision with more context.</h1>
-          <p className={styles.lead}>Bring your own transactions. See where your money goes, check a purchase before you make it, and plan budgets and goals with methods you can inspect.</p>
-        </div>
-        <ol className={styles.steps} aria-label="How FinSight works">
-          {[
-            ["Transactions", "Your account, your private ledger"],
-            ["Models & algorithms", "Clustering, classifiers, search"],
-            ["Traceable guidance", "Inputs, methods and limits shown"],
-          ].map(([title, text], index) => (
-            <li key={title} className={styles.step}>
-              <span className={styles.stepNumber}>0{index + 1}</span>
-              <div>
-                <div className={styles.stepTitle}>{title}</div>
-                <div className={styles.stepText}>{text}</div>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <p className={styles.note}>Educational guidance, not financial advice.</p>
       </section>
 
       <section className={styles.panel}>
         <form className={styles.form} onSubmit={onSubmit} noValidate>
           <div>
-            <h2 className={styles.formTitle}>{isRegister ? "Create your account" : "Welcome back"}</h2>
-            <p className={ui.muted}>{isRegister ? "Your data stays on this FinSight installation." : "Sign in to your FinSight workspace."}</p>
+            <h2 className={styles.formTitle}>{isRegister ? "Create your account" : "Sign in to FinSight"}</h2>
+            <p className={ui.muted}>{isRegister ? "Your data stays on this FinSight installation." : "Access your FinSight dashboard."}</p>
           </div>
           {(localError || submit.isError) && <Notice kind="error">{localError ?? errorText(submit.error)}</Notice>}
           {isRegister && (

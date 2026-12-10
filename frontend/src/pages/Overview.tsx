@@ -58,7 +58,7 @@ export function Overview() {
       <PageHeader
         eyebrow={eyebrow(data)}
         title="Overview"
-        caption={`Here's what's happening with your money ${data.period === "Year" ? `in ${parseDay(data.today).getFullYear()}` : data.period === "30days" ? "over the last 30 days" : "this month"}.`}
+        caption={`Income, spending and balance ${data.period === "Year" ? `for ${parseDay(data.today).getFullYear()}` : data.period === "30days" ? "over the last 30 days" : "for this month"}.`}
         actions={
           <>
             <Segmented label="Period" options={PERIOD_OPTIONS} value={data.period} onChange={(value) => setParams({ period: value }, { replace: true })} />
@@ -75,7 +75,7 @@ export function Overview() {
         </Notice>
       )}
       {data.ledger_rows > 0 && data.period_rows === 0 && (
-        <Notice kind="warning">No transactions fall in this period. Your latest transaction is from {data.latest_transaction ? parseDay(data.latest_transaction).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "an earlier date"}. Try the Year view.</Notice>
+        <Notice kind="warning">No transactions fall in this period. Your latest transaction is from {data.latest_transaction ? parseDay(data.latest_transaction).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "an earlier date"}. Switch to Year to see earlier activity.</Notice>
       )}
 
       <div className={ui.grid4} style={{ marginTop: 16 }}>
@@ -159,7 +159,7 @@ export function Overview() {
         </div>
 
         <div className={styles.stackCol}>
-          <Card title="Where it went" subtitle={`Spending by category · ${word}`}>
+          <Card title="Spending by category" subtitle={`This ${word}`}>
             {data.spending.length === 0 ? (
               <p className={ui.muted}>No spending recorded in this period.</p>
             ) : (

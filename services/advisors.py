@@ -357,7 +357,7 @@ def run_goal(frame: pd.DataFrame, *, goal_name: str, target_amount: float, curre
 
 def guidance_actions(triggered_rules: list[dict], purchase_run: dict | None, budget_run: dict | None, goal_run: dict | None) -> list[dict]:
     actions = [
-        {"priority": rule["priority"], "source": f"Money Rule {rule['rule_id']}", "text": rule["recommendation"]}
+        {"priority": rule["priority"], "source": f"Financial Rule {rule['rule_id']}", "text": rule["recommendation"]}
         for rule in triggered_rules
         if rule["priority"] != "Positive"
     ]
@@ -379,7 +379,7 @@ def guidance_actions(triggered_rules: list[dict], purchase_run: dict | None, bud
                 actions.append(
                     {
                         "priority": "Medium",
-                        "source": "Budget Helper",
+                        "source": "Budget Planner",
                         "text": f"Use the searched allocation of {format_currency(amount)} for {label} within the feasible monthly budget.",
                     }
                 )

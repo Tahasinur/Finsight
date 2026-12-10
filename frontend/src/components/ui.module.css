@@ -16,8 +16,8 @@
 }
 
 .title {
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 24px;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
@@ -101,7 +101,7 @@
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 340px) {
   .grid4 {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -120,7 +120,8 @@
 }
 
 .metricValue {
-  font: 800 clamp(19px, 5.4vw, 24px) / 1.2 var(--font-display);
+  font: 600 clamp(19px, 5.4vw, 24px) / 1.2 var(--font-display);
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   margin-top: 6px;
   overflow-wrap: anywhere;
@@ -161,22 +162,22 @@
 .noticeWarning {
   composes: notice;
   background: var(--warning-soft);
-  border-color: #fde68a;
-  color: #78350f;
+  border-color: #f5dcae;
+  color: #7a4504;
 }
 
 .noticeError {
   composes: notice;
   background: var(--negative-soft);
-  border-color: #fecaca;
-  color: #7f1d1d;
+  border-color: #f6c9c5;
+  color: #8c241c;
 }
 
 .noticeSuccess {
   composes: notice;
-  background: #dcfce7;
-  border-color: #bbf7d0;
-  color: #14532d;
+  background: var(--positive-soft);
+  border-color: #bfe5d0;
+  color: #05603a;
 }
 
 /* Model placeholder */
@@ -191,7 +192,7 @@
 
 .placeholderBadge {
   display: inline-block;
-  font: 700 12px/1 var(--font-display);
+  font: 600 12px/1 var(--font-display);
   background: var(--brand-700);
   color: #fff;
   border-radius: 999px;
@@ -424,8 +425,8 @@
 
 .badgeGood {
   composes: badge;
-  background: var(--brand-100);
-  color: var(--brand-900);
+  background: var(--positive-soft);
+  color: #05603a;
 }
 
 .badgeBad {
@@ -688,5 +689,32 @@
   .skeletonRow > span,
   .skeletonBlock {
     animation: none;
+  }
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pagerText {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Very narrow phones (320px). */
+@media (max-width: 360px) {
+  .card {
+    padding: 12px;
+  }
+
+  .actions > * {
+    flex: 1 1 100%;
   }
 }

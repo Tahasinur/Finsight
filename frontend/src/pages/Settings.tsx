@@ -45,7 +45,7 @@ export function Settings() {
     client.invalidateQueries();
   };
   const savePeriod = useMutation({ mutationFn: () => api.put("/settings/preferences", { dashboard_period: period }), onSuccess: () => done("Your Overview default period was saved.") });
-  const saveThresholds = useMutation({ mutationFn: () => api.put("/settings/thresholds", thresholds), onSuccess: () => done("Rule thresholds updated. Money Rules will use them on its next check.") });
+  const saveThresholds = useMutation({ mutationFn: () => api.put("/settings/thresholds", thresholds), onSuccess: () => done("Rule thresholds updated. Financial Rules will use them on its next check.") });
   const addCategory = useMutation({
     mutationFn: () => api.post("/settings/categories", category),
     onSuccess: () => {
@@ -76,7 +76,7 @@ export function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" caption="Personal preferences, custom categories, rule thresholds and data controls." />
+      <PageHeader title="Settings" caption="Preferences, categories, rule thresholds and your data." />
       {message && <Notice kind="success">{message}</Notice>}
       {anyError ? <Notice kind="error">{errorText(anyError)}</Notice> : null}
 
@@ -157,7 +157,7 @@ export function Settings() {
         </div>
       </Section>
 
-      <Section title="Money Rules thresholds">
+      <Section title="Financial Rules thresholds">
         <Card>
           <form
             className={ui.form}

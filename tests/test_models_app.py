@@ -246,3 +246,26 @@ def test_a_persons_own_history_beats_the_model():
     got = ml_models.suggest_with_history(Path("nowhere"), ledger, ["CORNER CAFE 9", "Other Place"], ["expense", "expense"])
     assert got[0][2] == "your history" and got[0][0] == "Entertainment"
     assert got[1][2] == "none"  # seen once only, and no model trained here
+
+
+def test_spending_clusters_work_when_there_is_no_income():
+    from models.spending_clustering import fit_spending_clusters
+
+    rows = [{"transaction_id": f"{m}-{i}", "date": pd.Timestamp(2026, m, i + 1), "type": "expense", "category": "Food", "amount": float(m * 10 + i * m), "description": f"shop{i}"} for m in range(1, 7) for i in range(m + 2)]
+    result = fit_spending_clusters(pd.DataFrame(rows))
+    assert len(result.assignments) == 6 and result.latest_profile
+
+
+def test_history_lists_saved_results_and_a_large_ledger_is_complete(tmp_path):
+    with _client(tmp_path, tmp_path / "none") as client:
+        _register(client)
+        assert client.get("/api/history").json() == {"entries": []}
+        assert client.post("/api/plan/rules", json={"reserve_current": 0, "reserve_target": 100, "debt_payment": 0}).status_code == 200
+        assert client.post("/api/plan/budget", json={"monthly_income": 1000, "targets": {"housing": 300}}).status_code == 200
+        entries = client.get("/api/history").json()["entries"]
+        assert [e["type"] for e in entries] == ["budget", "rules"] and all(e["title"] and e["detail"] for e in entries)
+
+        csv = "date,type,category,amount,description\n" + "".join(f"2026-03-{i % 28 + 1:02d},expense,Food,{i + 1},shop\n" for i in range(300))
+        assert client.post("/api/transactions/import", files={"file": ("a.csv", csv, "text/csv")}).status_code == 200
+        listed = client.get("/api/transactions").json()["transactions"]
+        assert len(listed) == 300 and listed[0]["date"] >= listed[-1]["date"] and isinstance(listed[0]["amount"], float)

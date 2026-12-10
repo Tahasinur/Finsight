@@ -3,7 +3,7 @@
 The one place to see how far FinSight AI has come and what to pick up next.
 What changed in each push is in [CHANGELOG.md](CHANGELOG.md); method and results are in [REPORT.md](REPORT.md).
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-11
 
 **Status:** ✅ Done · 🔄 In progress · 👀 Waiting for review or sign-off · ⬜ To do · ⚠️ Done with a known weakness
 
@@ -27,6 +27,7 @@ Phases follow the project proposal.
 | Item | Where | Needed from the team |
 |---|---|---|
 | 👀 Everything on this branch | Branch `feature/ml-models-and-responsive` | Run it, review it, then decide where to merge. It is **not** merged into `main`. |
+| 👀 New navigation, design and wording | Run the app | Try it on your own screen and phone; say what still feels wrong |
 | 👀 Buy Advisor limits | [BUY_ADVISOR.md](BUY_ADVISOR.md) | Confirm or change each limit (T4) |
 
 ## Model scorecard
@@ -37,6 +38,16 @@ Phases follow the project proposal.
 | Spending segments | 4 segments; "Behind on payments" 62% defaulted vs 15 to 21% | ✅ |
 | Categoriser | Real ledger, unseen merchants 65.9% (58.3% before learning from real rows) | ⚠️ Moderate |
 | Unusual spend | ROC-AUC 0.666 (was 0.555) | ⚠️ Weak; stated on the page |
+
+## Added after the proposal
+
+| Item | Status |
+|---|---|
+| Menu grouped into areas with tabs; bottom bar on phones | ✅ |
+| New logo, colours, typography and sign-in page | ✅ |
+| Account menu and Activity history | ✅ |
+| Faster ledger, unusual-activity and spending requests | ✅ |
+| Forgotten-password flow | Not planned for now (team decision) |
 
 ## Proposal checklist
 

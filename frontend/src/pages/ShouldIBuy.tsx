@@ -57,7 +57,7 @@ export function ShouldIBuy() {
 
   return (
     <>
-      <PageHeader title="Should I Buy This?" caption="Affordability arithmetic from your own ledger, plus your Risk Score. Every check is shown." />
+      <PageHeader title="Purchase Check" caption="Test a purchase against your balance, spending and risk score. Every check is shown." />
       {!risk && (
         <Notice>
           Add your card history on the <Link to="/risk">Risk Score</Link> page to include repayment risk in the check.
@@ -68,7 +68,7 @@ export function ShouldIBuy() {
         <Metric label="Recorded monthly income" value={money(context.monthly_income)} />
         <Metric label="Recorded monthly spending" value={money(context.monthly_expenses)} />
         <Metric label="Recorded savings rate" value={percent(context.savings_rate)} />
-        <Metric label="Your Risk Score" value={risk ? percent(risk.probability, 0) : "Not set"} hint={risk ? `${risk.band} risk of a missed card payment` : "From the Risk Score page"} />
+        <Metric label="Your Risk Score" value={risk ? percent(risk.probability, 0) : "Not set"} hint={risk ? `${risk.band} risk of a missed card payment` : "From the Risk score page"} />
       </div>
 
       <Section title="Check a purchase">
@@ -76,7 +76,7 @@ export function ShouldIBuy() {
           <form className={ui.form} onSubmit={submit}>
             {check.isError && <Notice kind="error">{errorText(check.error)}</Notice>}
             <div className={ui.fieldRow}>
-              <Field label="What are you thinking of buying?">{(id) => <input id={id} className={ui.input} maxLength={100} value={form.item_name} onChange={(e) => set("item_name", e.target.value)} />}</Field>
+              <Field label="Item">{(id) => <input id={id} className={ui.input} maxLength={100} value={form.item_name} onChange={(e) => set("item_name", e.target.value)} />}</Field>
               <Field label="Category">
                 {(id) => (
                   <select id={id} className={ui.input} value={form.category} onChange={(e) => set("category", e.target.value)}>

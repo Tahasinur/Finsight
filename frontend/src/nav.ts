@@ -1,4 +1,5 @@
-// Sidebar layout (option A). Slugs match the old Streamlit ?nav= values so links keep working.
+// Information architecture: a few areas in the menu, related pages as tabs inside each.
+// Slugs are the URLs, so old links keep working when a page moves between areas.
 
 export type IconName =
   | "home"
@@ -16,35 +17,101 @@ export type IconName =
   | "gear"
   | "user"
   | "shield"
-  | "chart";
+  | "chart"
+  | "clock";
 
 export interface NavPage {
   slug: string;
   label: string;
-  icon: IconName;
-  section: string;
   adminOnly?: boolean;
-  placeholder?: boolean;
 }
 
-export const NAV_PAGES: NavPage[] = [
-  { slug: "overview", label: "Overview", icon: "home", section: "Workspace" },
-  { slug: "transactions", label: "Transactions", icon: "list", section: "Workspace" },
-  { slug: "data", label: "Clean My Data", icon: "broom", section: "Workspace" },
-  { slug: "spending", label: "Spending Profile", icon: "pie", section: "Insights" },
-  { slug: "risk", label: "Risk Score", icon: "gauge", section: "Insights" },
-  { slug: "unusual", label: "Unusual Transactions", icon: "alert", section: "Insights" },
-  { slug: "categorize", label: "Smart Categorization", icon: "tag", section: "Insights" },
-  { slug: "buy", label: "Should I Buy This?", icon: "cart", section: "Plan & decide" },
-  { slug: "budget", label: "Budget Helper", icon: "wallet", section: "Plan & decide" },
-  { slug: "rules", label: "Money Rules", icon: "rules", section: "Plan & decide" },
-  { slug: "goals", label: "Goals", icon: "flag", section: "Plan & decide" },
-  { slug: "ai", label: "FinSight AI", icon: "spark", section: "FinSight AI" },
-  { slug: "settings", label: "Settings", icon: "gear", section: "Account" },
-  { slug: "profile", label: "Profile", icon: "user", section: "Account" },
-  { slug: "admin", label: "Admin Console", icon: "shield", section: "Admin", adminOnly: true },
-  { slug: "model-evaluation", label: "Model Lab", icon: "chart", section: "Admin", adminOnly: true },
+export interface Area {
+  id: "overview" | "transactions" | "insights" | "planning" | "account" | "admin";
+  label: string;
+  icon: IconName;
+  pages: NavPage[];
+  adminOnly?: boolean;
+}
+
+export const AREAS: Area[] = [
+  { id: "overview", label: "Overview", icon: "home", pages: [{ slug: "overview", label: "Overview" }] },
+  {
+    id: "transactions",
+    label: "Transactions",
+    icon: "list",
+    pages: [
+      { slug: "transactions", label: "Ledger" },
+      { slug: "categorize", label: "Categorization" },
+      { slug: "unusual", label: "Unusual activity" },
+      { slug: "data", label: "Data preparation" },
+    ],
+  },
+  {
+    id: "insights",
+    label: "Insights",
+    icon: "chart",
+    pages: [
+      { slug: "risk", label: "Risk score" },
+      { slug: "spending", label: "Spending profile" },
+      { slug: "ai", label: "Financial brief" },
+    ],
+  },
+  {
+    id: "planning",
+    label: "Planning",
+    icon: "flag",
+    pages: [
+      { slug: "buy", label: "Purchase check" },
+      { slug: "budget", label: "Budget" },
+      { slug: "goals", label: "Goals" },
+      { slug: "rules", label: "Financial rules" },
+    ],
+  },
+  {
+    id: "account",
+    label: "Account",
+    icon: "user",
+    pages: [
+      { slug: "profile", label: "Profile" },
+      { slug: "settings", label: "Settings" },
+      { slug: "history", label: "Activity history" },
+    ],
+  },
+  {
+    id: "admin",
+    label: "Admin",
+    icon: "shield",
+    adminOnly: true,
+    pages: [
+      { slug: "admin", label: "Console", adminOnly: true },
+      { slug: "model-evaluation", label: "Model Lab", adminOnly: true },
+    ],
+  },
 ];
+
+export const NAV_PAGES: NavPage[] = AREAS.flatMap((area) => area.pages);
+
+/** Page headings and browser tab titles. */
+export const PAGE_TITLES: Record<string, string> = {
+  overview: "Overview",
+  transactions: "Transactions",
+  categorize: "Categorization",
+  unusual: "Unusual Activity",
+  data: "Data Preparation",
+  risk: "Risk Score",
+  spending: "Spending Profile",
+  ai: "Financial Brief",
+  buy: "Purchase Check",
+  budget: "Budget Planner",
+  goals: "Goals",
+  rules: "Financial Rules",
+  profile: "Profile",
+  settings: "Settings",
+  history: "Activity History",
+  admin: "Admin Console",
+  "model-evaluation": "Model Lab",
+};
 
 export const PAGE_ALIASES: Record<string, string> = {
   dashboard: "overview",
@@ -68,13 +135,10 @@ export function pageBySlug(slug: string): NavPage | undefined {
   return NAV_PAGES.find((page) => page.slug === slug);
 }
 
-export function sections(isAdmin: boolean): { title: string; pages: NavPage[] }[] {
-  const grouped: { title: string; pages: NavPage[] }[] = [];
-  for (const page of NAV_PAGES) {
-    if (page.adminOnly && !isAdmin) continue;
-    const last = grouped[grouped.length - 1];
-    if (last && last.title === page.section) last.pages.push(page);
-    else grouped.push({ title: page.section, pages: [page] });
-  }
-  return grouped;
+export function areaOf(slug: string): Area | undefined {
+  return AREAS.find((area) => area.pages.some((page) => page.slug === slug));
+}
+
+export function visibleAreas(isAdmin: boolean): Area[] {
+  return AREAS.filter((area) => isAdmin || !area.adminOnly);
 }

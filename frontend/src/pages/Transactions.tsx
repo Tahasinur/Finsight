@@ -223,7 +223,7 @@ export function Transactions() {
     <>
       <PageHeader
         title="Transactions"
-        caption="Your private ledger. Every page in FinSight reads from these rows."
+        caption="Add, import and review your income and expenses."
         actions={
           <>
             <button type="button" className={ui.button} onClick={() => setParams(showImport ? {} : { import: "1" })}>

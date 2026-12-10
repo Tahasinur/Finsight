@@ -20,7 +20,7 @@ from services.ledger import (
     STANDARD_COLUMNS,
     build_mapped_transactions,
     suggest_mapping,
-    transaction_record,
+    transaction_records,
 )
 from utils.auth import get_user_categories
 from utils.data_loader import add_transaction, delete_transaction, import_transactions, update_transaction
@@ -61,7 +61,7 @@ def list_transactions(session: Session = Depends(current_session)) -> dict:
     frame = session.ledger()
     ordered = frame.sort_values("date", ascending=False, kind="stable") if not frame.empty else frame
     return {
-        "transactions": [transaction_record(row) for _, row in ordered.iterrows()],
+        "transactions": transaction_records(ordered),
         "categories": get_user_categories(session.user_id, session.db_path),
     }
 

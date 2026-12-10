@@ -24,7 +24,7 @@ const LABELS: Record<string, string> = {
   discretionary: "Discretionary spending target",
   savings: "Savings target",
 };
-const BAR_COLORS = ["#0f766e", "#2dd4bf", "#f59e0b", "#f87171", "#6366f1", "#84cc16", "#115e59", "#64d2c5", "#fbbf24"];
+const BAR_COLORS = ["#1a4fd0", "#0e9384", "#dc8a1d", "#d4594c", "#6a58c9", "#4b8f29", "#163a8f", "#5fb3d4", "#b8860b"];
 
 export function BudgetHelper() {
   const client = useQueryClient();
@@ -57,7 +57,7 @@ export function BudgetHelper() {
 
   return (
     <>
-      <PageHeader title="Budget Helper" caption="Search for a monthly plan that covers your minimums and makes room for priorities." />
+      <PageHeader title="Budget Planner" caption="Find a monthly allocation that covers your minimums and your priorities." />
       <Notice>Enter your net spendable monthly income. Targets are prefilled from your latest transaction month; debt and reserve targets need your input if they aren't in the ledger.</Notice>
 
       <Section title="Your monthly targets">
@@ -74,7 +74,7 @@ export function BudgetHelper() {
             </div>
             <div className={ui.actions}>
               <button type="submit" className={ui.primary} disabled={solve.isPending}>
-                {solve.isPending ? "Searching…" : "Search for an allocation"}
+                {solve.isPending ? "Searching…" : "Calculate budget"}
               </button>
             </div>
           </form>

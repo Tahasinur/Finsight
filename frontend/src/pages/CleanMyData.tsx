@@ -32,7 +32,7 @@ export function CleanMyData() {
 
   return (
     <>
-      <PageHeader title="Clean My Data" caption="Check missing values and see how your transactions become ready for analysis. Your saved ledger is never changed here." />
+      <PageHeader title="Data Preparation" caption="How your transactions are checked and prepared for analysis. Your saved ledger is not changed." />
       {!data.ok ? (
         <Notice kind="error">Preprocessing could not continue: {data.error}</Notice>
       ) : (

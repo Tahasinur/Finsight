@@ -42,7 +42,7 @@ export function MoneyRules() {
 
   return (
     <>
-      <PageHeader title="Money Rules" caption="See which simple money checks were met and what each result means." />
+      <PageHeader title="Financial Rules" caption="Check your figures against common financial thresholds." />
       {page.context.month ? (
         <p className={ui.muted} style={{ marginBottom: 12 }}>
           Rules use your {page.context.month} figures. Thresholds can be tuned in <Link to="/settings">Settings</Link>.

@@ -1,0 +1,60 @@
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.lockupLight {
+  composes: lockup;
+  color: #fff;
+}
+
+/* The mark keeps its own navy tile; on a navy background it needs an edge. */
+.lockupLight svg {
+  outline: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 8px;
+}
+
+.word {
+  font: 700 18px/1 var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.bar1,
+.bar2,
+.bar3,
+.dot {
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+/* Plays once when the page opens. */
+.animated .bar1 {
+  animation: rise 0.45s ease-out 0.05s both;
+}
+
+.animated .bar2 {
+  animation: rise 0.45s ease-out 0.15s both;
+}
+
+.animated .bar3 {
+  animation: rise 0.45s ease-out 0.25s both;
+}
+
+.animated .dot {
+  animation: pop 0.35s ease-out 0.62s both;
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}

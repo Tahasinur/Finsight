@@ -3,6 +3,55 @@
 What has changed in FinSight AI, newest first. Add an entry here with every push.
 Current status and upcoming work are in [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-11 · New navigation and visual design, activity history, speed
+
+Branch: `feature/ml-models-and-responsive`.
+
+### Navigation
+
+The 16-item side menu is now a few areas, with related pages as tabs. Page addresses are unchanged, so old links work.
+
+| Area | Pages |
+|---|---|
+| Overview | Overview |
+| Transactions | Ledger, Categorization, Unusual activity, Data preparation |
+| Insights | Risk score, Spending profile, Financial brief |
+| Planning | Purchase check, Budget, Goals, Financial rules |
+| Account (menu on your picture) | Profile, Settings, Activity history, Sign out |
+| Admin | Console, Model Lab |
+
+On phones and small tablets the areas sit in a bar along the bottom.
+
+### Design and wording
+
+- New logo (animates once on load) and favicon.
+- Neutral greys with one blue for actions; green and red only for money in and out.
+- The device's own interface font, so nothing is downloaded from Google Fonts.
+- Redesigned sign-in page.
+- Clearer page names: Purchase Check, Budget Planner, Financial Rules, Financial Brief, Unusual Activity, Data Preparation.
+
+### Added
+
+- **Activity history:** every saved risk score, purchase check, budget, goal plan and rule review, with filters.
+- Long tables show 25 rows at a time.
+
+### Speed (5,000-transaction account, local test)
+
+| Request | Before | After |
+|---|---|---|
+| Transactions | 594 ms | about 100 ms |
+| Spending profile (unchanged ledger) | 267 ms | 66 ms |
+| Unusual activity | 998 ms | about 300 ms |
+
+### Fixed
+
+- Spending Profile failed with a technical error for a ledger with no income.
+
+### Verification
+
+- 134 backend tests and 9 frontend tests pass.
+- 17 pages checked at 320, 360, 768, 1024, 1366 and 1920 px wide in a desktop browser. Not checked on physical devices.
+
 ## 2026-12-09 · Roadmap round: Streamlit retired, stronger models, tests, report
 
 Branch: `feature/ml-models-and-responsive`. Status board: [ROADMAP.md](ROADMAP.md). Results: [REPORT.md](REPORT.md).

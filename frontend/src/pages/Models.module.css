@@ -11,14 +11,14 @@
 }
 
 .verdictValue {
-  font: 800 clamp(28px, 8vw, 40px) / 1.15 var(--font-display);
+  font: 650 clamp(28px, 8vw, 40px) / 1.15 var(--font-display);
   font-variant-numeric: tabular-nums;
   margin: 2px 0;
 }
 
 .good {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--positive-soft);
+  color: #05603a;
 }
 
 .caution {

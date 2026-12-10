@@ -5,7 +5,7 @@ import { useMe } from "./auth";
 import { AppShell } from "./components/AppShell";
 import { ErrorState, Loading, Notice, PageHeader } from "./components/ui";
 import ui from "./components/ui.module.css";
-import { pageBySlug, resolveSlug } from "./nav";
+import { PAGE_TITLES, pageBySlug, resolveSlug } from "./nav";
 import { PAGE_LOADERS } from "./routes";
 
 const PAGES: Record<string, ComponentType> = Object.fromEntries(Object.entries(PAGE_LOADERS).map(([slug, load]) => [slug, lazy(load)]));
@@ -24,8 +24,7 @@ function LegacyRedirect() {
 
 function PageTitle({ slug }: { slug: string }) {
   useEffect(() => {
-    const page = pageBySlug(slug);
-    document.title = page ? `${page.label} · FinSight AI` : "FinSight AI";
+    document.title = PAGE_TITLES[slug] ? `${PAGE_TITLES[slug]} · FinSight` : "FinSight";
   }, [slug]);
   return null;
 }
@@ -34,7 +33,7 @@ function AdminOnly({ slug, isAdmin, children }: { slug: string; isAdmin: boolean
   if (pageBySlug(slug)?.adminOnly && !isAdmin) {
     return (
       <>
-        <PageHeader title={pageBySlug(slug)!.label} />
+        <PageHeader title={PAGE_TITLES[slug]} />
         <Notice kind="warning">That page is only available to administrators.</Notice>
       </>
     );
@@ -54,7 +53,7 @@ export function App() {
     }
   }, [me.data, location.pathname, location.search, navigate]);
 
-  if (me.isPending) return <Loading label="Opening FinSight…" />;
+  if (me.isPending) return <Loading label="Opening FinSight" />;
   if (me.isError) {
     return (
       <div style={{ padding: 32 }}>

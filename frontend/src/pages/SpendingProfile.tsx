@@ -45,7 +45,7 @@ function SegmentView({ connected, segment }: { connected: boolean; segment: Segm
   if (!segment) {
     return (
       <Notice>
-        Your segment is worked out from your card history. <Link to="/risk">Fill in the Risk Score page</Link> once and it appears here.
+        Your segment is worked out from your card history. <Link to="/risk">Fill in the Risk score page</Link> once and it appears here.
       </Notice>
     );
   }
@@ -99,7 +99,7 @@ interface Spending {
   patterns?: Record<string, unknown>[];
 }
 
-const PROFILE_COLORS: Record<string, string> = { "Heavy Consumer": "#f87171", "Balanced Consumer": "#f59e0b", "Light Consumer": "#10b981" };
+const PROFILE_COLORS: Record<string, string> = { "Heavy Consumer": "#d4594c", "Balanced Consumer": "#dc8a1d", "Light Consumer": "#0e9384" };
 
 const COLUMNS = [
   { key: "transaction_frequency", label: "Transactions per month", format: "decimal" as const },
@@ -115,7 +115,7 @@ export function SpendingProfile() {
 
   return (
     <>
-      <PageHeader title="Spending Profile" caption="Which kind of spender your account looks like, and how your months compare with each other." />
+      <PageHeader title="Spending Profile" caption="Your behaviour segment and how your months compare." />
       {query.isPending && <Loading label="Comparing your months…" />}
       {query.isError && <ErrorState error={query.error} />}
       {query.data && (

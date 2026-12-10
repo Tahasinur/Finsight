@@ -76,7 +76,7 @@ export function UnusualTransactions() {
 
   return (
     <>
-      <PageHeader title="Unusual Transactions" caption="Flags payments that look out of character for your account, such as a bill that suddenly costs far more." />
+      <PageHeader title="Unusual Activity" caption="Payments that differ from your usual pattern." />
       {query.data && <ModelFlags data={query.data} />}
 
       <Section title="Rule check: repeat payments that suddenly cost more">

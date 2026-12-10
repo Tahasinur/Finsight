@@ -65,7 +65,7 @@ export function Profile() {
 
   return (
     <>
-      <PageHeader title="Profile" caption="Your name, picture, starting balance and password." />
+      <PageHeader title="Profile" caption="Your account details and password." />
       {message && <Notice kind="success">{message}</Notice>}
       {error ? <Notice kind="error">{typeof error === "string" ? error : errorText(error)}</Notice> : null}
 

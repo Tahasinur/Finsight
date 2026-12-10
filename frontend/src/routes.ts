@@ -18,6 +18,7 @@ export const PAGE_LOADERS: Record<string, Loader> = {
   goals: () => import("./pages/Goals").then((m) => ({ default: m.Goals })),
   ai: () => import("./pages/FinSightAI").then((m) => ({ default: m.FinSightAI })),
   settings: () => import("./pages/Settings").then((m) => ({ default: m.Settings })),
+  history: () => import("./pages/History").then((m) => ({ default: m.History })),
   profile: () => import("./pages/Profile").then((m) => ({ default: m.Profile })),
   admin: () => import("./pages/AdminConsole").then((m) => ({ default: m.AdminConsole })),
   "model-evaluation": () => import("./pages/ModelLab").then((m) => ({ default: m.ModelLab })),
@@ -38,6 +39,7 @@ const PAGE_DATA: Record<string, [readonly unknown[], string]> = {
   ai: [["ai-brief"], "/ai/brief"],
   settings: [["settings"], "/settings"],
   profile: [["profile"], "/profile"],
+  history: [["history"], "/history"],
   admin: [["admin-console"], "/admin/console"],
   "model-evaluation": [["model-lab"], "/admin/model-lab"],
 };

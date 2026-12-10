@@ -59,7 +59,7 @@ export function RiskScore() {
     score.mutate();
   };
 
-  const header = <PageHeader title="Risk Score" caption="How likely you are to fall behind on card repayments next month, from your last six months of card history." />;
+  const header = <PageHeader title="Risk Score" caption="Estimated chance of a missed card repayment next month, based on six months of history." />;
   if (query.isPending) return <>{header}<Loading /></>;
   if (query.isError) return <>{header}<ErrorState error={query.error} /></>;
   const form = query.data;
@@ -125,7 +125,7 @@ export function RiskScore() {
           </div>
           <div className={ui.actions}>
             <button type="submit" className={ui.primary} disabled={score.isPending || !form.model_connected}>
-              {score.isPending ? "Scoring…" : "Calculate my risk score"}
+              {score.isPending ? "Scoring…" : "Calculate risk score"}
             </button>
           </div>
         </form>

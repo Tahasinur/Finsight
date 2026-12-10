@@ -118,6 +118,22 @@ def transaction_record(row: pd.Series) -> dict:
     }
 
 
+def transaction_records(frame: pd.DataFrame) -> list[dict]:
+    """``transaction_record`` for a whole ledger at once; far faster than row by row."""
+    if frame.empty:
+        return []
+    columns = {
+        "transaction_id": frame["transaction_id"].astype(str),
+        "date": frame["date"].dt.strftime("%Y-%m-%d"),
+        "type": frame["type"],
+        "category": frame["category"],
+        "amount": frame["amount"].astype(float).round(2),
+        "description": frame["description"],
+    }
+    values = [series.astype(object).where(series.notna(), None).tolist() for series in columns.values()]
+    return [dict(zip(columns, row)) for row in zip(*values)]
+
+
 def month_insight(frame: pd.DataFrame, today: date) -> str | None:
     """A one-line fact computed from this month's ledger (no canned text)."""
     if frame.empty or not {"date", "type", "amount", "category"}.issubset(frame.columns):
@@ -305,26 +321,14 @@ def repeat_cost_spikes(frame: pd.DataFrame, multiplier: float) -> pd.DataFrame:
         return expenses.assign(usual_amount=pd.Series(dtype=float), times_usual=pd.Series(dtype=float))
     expenses["key"] = expenses["description"].fillna("").astype(str).str.strip().str.casefold()
     expenses = expenses.loc[expenses["key"] != ""].sort_values("date", kind="stable")
-    rows = []
-    for _, group in expenses.groupby("key", sort=False):
-        amounts = group["amount"].astype(float).tolist()
-        for position in range(MIN_PRIOR_PAYMENTS, len(group)):
-            usual = float(pd.Series(amounts[:position]).median())
-            current = amounts[position]
-            if usual > 0 and current >= multiplier * usual:
-                record = group.iloc[position]
-                rows.append(
-                    {
-                        "date": record["date"],
-                        "description": record["description"],
-                        "category": record["category"],
-                        "amount": current,
-                        "usual_amount": usual,
-                        "times_usual": current / usual,
-                    }
-                )
-    result = pd.DataFrame(rows, columns=["date", "description", "category", "amount", "usual_amount", "times_usual"])
-    return result.sort_values("date", ascending=False)
+    groups = expenses.groupby("key", sort=False)["amount"]
+    # Median of the payments before each one, computed in a single pass per description.
+    expenses["usual_amount"] = groups.transform(lambda s: s.astype(float).expanding().median().shift())
+    expenses["position"] = groups.cumcount()
+    expenses["times_usual"] = expenses["amount"].astype(float) / expenses["usual_amount"]
+    flagged = expenses.loc[(expenses["position"] >= MIN_PRIOR_PAYMENTS) & (expenses["usual_amount"] > 0) & (expenses["times_usual"] >= multiplier)]
+    columns = ["date", "description", "category", "amount", "usual_amount", "times_usual"]
+    return flagged[columns].sort_values("date", ascending=False)
 
 
 def repeat_payment_count(frame: pd.DataFrame) -> int:

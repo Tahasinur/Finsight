@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { errorText } from "../api/client";
 import { money, number as fmtNumber, percent } from "../lib/format";
 import s from "./ui.module.css";
@@ -152,6 +152,31 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   );
 }
 
+/** Long lists are shown a page at a time, which keeps them quick to draw and easy to read. */
+export function usePaged<T>(all: T[], size = 25) {
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(all.length / size));
+  const current = Math.min(page, pages - 1);
+  return { rows: all.slice(current * size, current * size + size), page: current, pages, total: all.length, size, setPage };
+}
+
+export function Pager({ page, pages, total, size, setPage }: Omit<ReturnType<typeof usePaged>, "rows">) {
+  if (pages <= 1) return null;
+  return (
+    <nav className={s.pager} aria-label="Table pages">
+      <span className={s.pagerText}>
+        {(page * size + 1).toLocaleString()}–{Math.min(total, (page + 1) * size).toLocaleString()} of {total.toLocaleString()}
+      </span>
+      <button type="button" className={`${s.button} ${s.small}`} disabled={page === 0} onClick={() => setPage(page - 1)}>
+        Previous
+      </button>
+      <button type="button" className={`${s.button} ${s.small}`} disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>
+        Next
+      </button>
+    </nav>
+  );
+}
+
 export type ColumnFormat = "money" | "percent" | "number" | "decimal" | "date" | "month" | "text";
 
 export interface Column<Row> {
@@ -186,8 +211,10 @@ function cellClass(format: ColumnFormat | undefined): string | undefined {
 }
 
 export function DataTable<Row extends Record<string, unknown>>({ columns, rows, empty = "Nothing to show yet.", scroll, caption }: { columns: Column<Row>[]; rows: Row[]; empty?: ReactNode; scroll?: boolean; caption?: string }) {
+  const pager = usePaged(rows);
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
+    <>
     <div className={`${s.tableWrap} ${scroll ? s.scrollTable : ""}`}>
       <table className={columns.length <= 7 ? `${s.table} ${s.stackable}` : `${s.table} ${s.pinned}`}>
         {caption && <caption className="visually-hidden">{caption}</caption>}
@@ -201,8 +228,8 @@ export function DataTable<Row extends Record<string, unknown>>({ columns, rows, 
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <tr key={index}>
+          {pager.rows.map((row, index) => (
+            <tr key={pager.page * pager.size + index}>
               {columns.map((column) => (
                 <td key={column.key} data-label={column.label} className={cellClass(column.format)}>
                   {column.render ? column.render(row) : formatCell(row[column.key], column.format)}
@@ -213,6 +240,8 @@ export function DataTable<Row extends Record<string, unknown>>({ columns, rows, 
         </tbody>
       </table>
     </div>
+    <Pager {...pager} />
+    </>
   );
 }
 

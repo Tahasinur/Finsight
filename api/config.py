@@ -12,6 +12,8 @@ from utils.paths import AUTH_DB_PATH
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 SECRET_FILE = ROOT / ".finsight_secret"
+# Local test accounts recreated on every launch; git-ignored and absent in deployments.
+TEST_ACCOUNTS_FILE = ROOT / "LOCAL_TEST_ACCOUNTS.json"
 
 
 def _secret_key() -> str:
@@ -34,6 +36,7 @@ class Settings:
     secret_key: str
     session_days: int = 7
     secure_cookies: bool = False
+    test_accounts_file: Path | None = None
 
 
 def load_settings() -> Settings:
@@ -42,4 +45,5 @@ def load_settings() -> Settings:
         db_path=Path(db_override) if db_override else AUTH_DB_PATH,
         secret_key=_secret_key(),
         secure_cookies=os.environ.get("FINSIGHT_SECURE_COOKIES", "").strip() == "1",
+        test_accounts_file=TEST_ACCOUNTS_FILE,
     )

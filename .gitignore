@@ -30,6 +30,7 @@ data/processed/
 
 # Local API session-signing key (api/config.py)
 .finsight_secret
+LOCAL_TEST_ACCOUNTS.json
 
 # React app
 frontend/node_modules/

@@ -6,42 +6,9 @@ import { AppShell } from "./components/AppShell";
 import { ErrorState, Loading, Notice, PageHeader } from "./components/ui";
 import ui from "./components/ui.module.css";
 import { pageBySlug, resolveSlug } from "./nav";
+import { PAGE_LOADERS } from "./routes";
 
-const AdminConsole = lazy(() => import("./pages/AdminConsole").then((m) => ({ default: m.AdminConsole })));
-const BudgetHelper = lazy(() => import("./pages/BudgetHelper").then((m) => ({ default: m.BudgetHelper })));
-const CleanMyData = lazy(() => import("./pages/CleanMyData").then((m) => ({ default: m.CleanMyData })));
-const FinSightAI = lazy(() => import("./pages/FinSightAI").then((m) => ({ default: m.FinSightAI })));
-const Goals = lazy(() => import("./pages/Goals").then((m) => ({ default: m.Goals })));
-const ModelEvaluation = lazy(() => import("./pages/ModelEvaluation").then((m) => ({ default: m.ModelEvaluation })));
-const MoneyRules = lazy(() => import("./pages/MoneyRules").then((m) => ({ default: m.MoneyRules })));
-const Overview = lazy(() => import("./pages/Overview").then((m) => ({ default: m.Overview })));
-const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })));
-const RiskScore = lazy(() => import("./pages/RiskScore").then((m) => ({ default: m.RiskScore })));
-const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
-const ShouldIBuy = lazy(() => import("./pages/ShouldIBuy").then((m) => ({ default: m.ShouldIBuy })));
-const SmartCategorization = lazy(() => import("./pages/SmartCategorization").then((m) => ({ default: m.SmartCategorization })));
-const SpendingProfile = lazy(() => import("./pages/SpendingProfile").then((m) => ({ default: m.SpendingProfile })));
-const Transactions = lazy(() => import("./pages/Transactions").then((m) => ({ default: m.Transactions })));
-const UnusualTransactions = lazy(() => import("./pages/UnusualTransactions").then((m) => ({ default: m.UnusualTransactions })));
-
-const PAGES: Record<string, ComponentType> = {
-  overview: Overview,
-  transactions: Transactions,
-  data: CleanMyData,
-  spending: SpendingProfile,
-  risk: RiskScore,
-  unusual: UnusualTransactions,
-  categorize: SmartCategorization,
-  buy: ShouldIBuy,
-  budget: BudgetHelper,
-  rules: MoneyRules,
-  goals: Goals,
-  ai: FinSightAI,
-  settings: Settings,
-  profile: Profile,
-  admin: AdminConsole,
-  "model-evaluation": ModelEvaluation,
-};
+const PAGES: Record<string, ComponentType> = Object.fromEntries(Object.entries(PAGE_LOADERS).map(([slug, load]) => [slug, lazy(load)]));
 
 /** Keeps old links working: /?nav=model-lab → /model-evaluation, /dashboard → /overview. */
 function LegacyRedirect() {

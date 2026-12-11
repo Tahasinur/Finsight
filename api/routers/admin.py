@@ -2,39 +2,23 @@
 
 from __future__ import annotations
 
+from uuid import uuid4
+
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi.responses import FileResponse
 from sklearn.metrics import silhouette_score
 
 from api.deps import Session, admin_session
-from models.purchase_classifier import CLASS_NAMES, SYNTHETIC_DATASET_PATH
 from models.spending_clustering import fit_spending_clusters
-from services.advisors import purchase_models
+from services import ml_models
 from services.serialize import to_jsonable
 from utils.auth import get_admin_system_stats, get_latest_analysis_run, list_user_summaries
 from utils.calculations import transaction_fingerprint
 from utils.data_loader import DEFAULT_DATA_PATH, load_transactions, save_transactions
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-
-def _classifier_metrics() -> dict:
-    models = purchase_models()
-    return {
-        "training_rows": models.training_rows,
-        "test_rows": models.test_rows,
-        "class_names": CLASS_NAMES,
-        "models": [
-            {
-                "model": name,
-                "accuracy": m.accuracy,
-                "precision": m.precision,
-                "recall": m.recall,
-                "f1": m.f1,
-                "confusion_matrix": to_jsonable(m.confusion_matrix),
-            }
-            for name, m in models.evaluation.items()
-        ],
-    }
 
 
 def _clustering(frame) -> dict:
@@ -73,23 +57,19 @@ def console(session: Session = Depends(admin_session)) -> dict:
     except PermissionError as error:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(error)) from None
     demo = load_transactions(DEFAULT_DATA_PATH)
-    synthetic_rows = None
-    if SYNTHETIC_DATASET_PATH.is_file():
-        with SYNTHETIC_DATASET_PATH.open("r", encoding="utf-8") as handle:
-            synthetic_rows = max(0, sum(1 for _ in handle) - 1)
     return {
         "stats": to_jsonable(stats),
         "users": to_jsonable(users),
-        "classifiers": _classifier_metrics(),
-        "example_ledger": {"rows": int(len(demo)), "clustering": _clustering(demo)},
-        "synthetic_rows": synthetic_rows,
+        "example_ledger": {"rows": int(len(demo))},
     }
 
 
 @router.post("/copy-example")
 def copy_example(session: Session = Depends(admin_session)) -> dict:
     try:
-        save_transactions(load_transactions(DEFAULT_DATA_PATH), user_id=session.user_id, db_path=session.db_path)
+        demo = load_transactions(DEFAULT_DATA_PATH)
+        demo["transaction_id"] = [str(uuid4()) for _ in range(len(demo))]
+        save_transactions(demo, user_id=session.user_id, db_path=session.db_path)
     except (OSError, ValueError) as error:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Could not copy the example data: {error}") from None
     return {"ledger_rows": int(len(session.ledger()))}
@@ -104,14 +84,35 @@ def example_csv(session: Session = Depends(admin_session)) -> Response:
     )
 
 
-@router.get("/synthetic.csv")
-def synthetic_csv(session: Session = Depends(admin_session)) -> Response:
-    if not SYNTHETIC_DATASET_PATH.is_file():
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Synthetic training data is generated the first time the purchase models load.")
-    return Response(
-        SYNTHETIC_DATASET_PATH.read_bytes(),
-        media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="finsight_synthetic_purchase_training.csv"'},
+FIGURE_FOLDERS = {"risk": ("risk", "figures"), "clustering": ("clustering", "figures")}
+
+
+@router.get("/figures/{group}/{name}")
+def figure(group: str, name: str, session: Session = Depends(admin_session)) -> FileResponse:
+    """A picture the training script saved. Only plain .png names in the two known folders are served."""
+    folder = FIGURE_FOLDERS.get(group)
+    if folder is None or not re.fullmatch(r"[a-z0-9_]+\.png", name):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such figure.")
+    path = session.artifacts_dir.joinpath(*folder, name)
+    if not path.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such figure. Run: python -m ml.train")
+    return FileResponse(path, headers={"Cache-Control": "private, max-age=300"})
+
+
+@router.get("/model-lab")
+def model_lab(session: Session = Depends(admin_session)) -> dict:
+    """Everything the training script measured, exactly as it wrote it."""
+    def read(*parts: str):
+        return ml_models.load_artifact(session.artifacts_dir, *parts)
+
+    return to_jsonable(
+        {
+            "risk": read("risk", "metrics.json"),
+            "clustering": read("clustering", "uci_behaviour_metrics.json"),
+            "clustering_accounts": read("clustering", "berka_profile_metrics.json"),
+            "categorizer": read("categorizer", "metrics.json"),
+            "anomaly": read("anomaly", "metrics.json"),
+        }
     )
 
 
@@ -126,7 +127,6 @@ def model_evaluation(session: Session = Depends(admin_session)) -> dict:
 
     budget, goal, rules = current("budget_optimizer"), current("goal_planner"), current("rule_advisor")
     return {
-        "classifiers": _classifier_metrics(),
         "clustering": _clustering(frame),
         "budget": None
         if budget is None

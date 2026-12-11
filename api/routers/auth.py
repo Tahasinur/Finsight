@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
 from api.config import Settings
 from api.deps import Session, current_session, end_session, get_settings, issue_token, public_user, start_session
-from utils.auth import authenticate_user, register_user
+from utils.auth import AccountLockedError, authenticate_user, register_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -26,8 +26,10 @@ class RegisterBody(BaseModel):
 def _authenticate(body: LoginBody, settings: Settings) -> dict:
     try:
         user = authenticate_user(body.email, body.password, settings.db_path)
-    except ValueError as error:
+    except AccountLockedError as error:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, str(error)) from None
+    except ValueError as error:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(error)) from None
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password did not match an account.")
     return user
@@ -58,8 +60,8 @@ def register(body: RegisterBody, response: Response, settings: Settings = Depend
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(response: Response) -> Response:
-    end_session(response)
+def logout(request: Request, response: Response, settings: Settings = Depends(get_settings)) -> Response:
+    end_session(request, response, settings)
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
 

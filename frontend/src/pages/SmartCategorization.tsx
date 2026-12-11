@@ -1,11 +1,25 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { api } from "../api/client";
+import { api, errorText } from "../api/client";
+import { percent } from "../lib/format";
 import type { Transaction } from "../api/types";
-import { Card, DataTable, ErrorState, Field, Loading, Metric, ModelPlaceholder, Notice, PageHeader, Section, ui } from "../components/ui";
+import { Card, DataTable, ErrorState, Field, Loading, Metric, Notice, PageHeader, Section, ui } from "../components/ui";
+
+interface Suggestion extends Record<string, unknown> {
+  transaction_id: string;
+  date: string;
+  description: string;
+  type: "income" | "expense";
+  amount: number;
+  category: string;
+  suggested: string;
+  is_new_category: boolean;
+  confidence: number;
+}
 
 interface Categorization {
-  model_connected: false;
+  model_connected: boolean;
+  suggestions: Suggestion[];
   transactions: number;
   distinct_descriptions: number;
   categories_in_use: number;
@@ -17,7 +31,24 @@ interface Categorization {
 export function SmartCategorization() {
   const [description, setDescription] = useState("");
   const query = useQuery({ queryKey: ["categorization"], queryFn: () => api.get<Categorization>("/insights/categorization") });
-  const suggest = useMutation({ mutationFn: () => api.post<{ suggestion: null; message: string }>("/insights/categorization/suggest", { description }) });
+  const [kind, setKind] = useState("expense");
+  const client = useQueryClient();
+  const suggest = useMutation({
+    mutationFn: () =>
+      api.post<{ suggestion: string | null; confidence?: number; source?: string; is_new_category?: boolean; message?: string }>("/insights/categorization/suggest", { description, type: kind }),
+  });
+  // Accepting a suggestion edits that one transaction, creating the category first if the account lacks it.
+  const apply = useMutation({
+    mutationFn: async (s: Suggestion) => {
+      if (s.is_new_category) {
+        await api.post("/settings/categories", { name: s.suggested, category_type: s.type }).catch((error) => {
+          if (!errorText(error).includes("already exists")) throw error;
+        });
+      }
+      await api.put(`/transactions/${s.transaction_id}`, { date: s.date.slice(0, 10), type: s.type, category: s.suggested, amount: s.amount, description: s.description });
+    },
+    onSuccess: () => client.invalidateQueries(),
+  });
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (description.trim()) suggest.mutate();
@@ -25,22 +56,45 @@ export function SmartCategorization() {
 
   return (
     <>
-      <PageHeader title="Smart Categorization" caption="Suggests a category for each transaction from its description, so imported bank files need less manual tidying." />
-      <ModelPlaceholder title="Category suggestions are not connected yet">
-        The description classifier is trained offline and checked against a real bank ledger it never saw. Once its saved model is wired in, each transaction below gets a suggested category with a confidence you can accept or ignore. Until then <b>no suggestions are shown</b>.
-      </ModelPlaceholder>
+      <PageHeader title="Smart Categorization" caption="Suggests a category from each description. Imported bank files are categorised the same way; nothing changes until you accept it." />
+      {query.data && !query.data.model_connected && (
+        <div style={{ marginBottom: 16 }}>
+          <Notice kind="warning">
+            The description classifier has not been trained on this computer yet. Run <code>python -m ml.train</code>, then reload.
+          </Notice>
+        </div>
+      )}
 
       <Card title="Try a description">
         <form className={ui.form} onSubmit={submit}>
-          <Field label="Transaction description" hint="You can type here now; suggestions start once the model is connected.">
-            {(id) => <input id={id} className={ui.input} placeholder="e.g. TESCO STORES 3297 LONDON" maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} />}
-          </Field>
+          <div className={ui.fieldRow}>
+            <Field label="Transaction description">
+              {(id) => <input id={id} className={ui.input} placeholder="e.g. TESCO STORES 3297 LONDON" maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} />}
+            </Field>
+            <Field label="Type">
+              {(id) => (
+                <select id={id} className={ui.input} value={kind} onChange={(e) => setKind(e.target.value)}>
+                  <option value="expense">Money out</option>
+                  <option value="income">Money in</option>
+                </select>
+              )}
+            </Field>
+          </div>
           <div className={ui.actions}>
             <button type="submit" className={ui.primary} disabled={!description.trim() || suggest.isPending}>
               Suggest a category
             </button>
           </div>
-          {suggest.data && <Notice>{suggest.data.message}</Notice>}
+          {suggest.isError && <Notice kind="error">{errorText(suggest.error)}</Notice>}
+          {suggest.data &&
+            (suggest.data.suggestion ? (
+              <Notice kind="success">
+                Suggested category: <b>{suggest.data.suggestion}</b> · {percent(suggest.data.confidence, 0)} confident{suggest.data.source === "your history" ? ", from how you categorised this merchant before" : ""}
+                {suggest.data.is_new_category ? " (not one of your categories yet)" : ""}
+              </Notice>
+            ) : (
+              <Notice>{suggest.data.message}</Notice>
+            ))}
         </form>
       </Card>
 
@@ -70,20 +124,31 @@ export function SmartCategorization() {
                 ]}
               />
             </Section>
-            <Section title="Transactions waiting for a category">
-              {query.data.waiting.length === 0 ? (
-                <Notice kind="success">Every transaction already has a specific category.</Notice>
+            <Section title="Suggestions for your ledger">
+              {apply.isError && <Notice kind="error">{errorText(apply.error)}</Notice>}
+              {!query.data.model_connected ? (
+                <Notice>Suggestions appear once the model is trained.</Notice>
+              ) : query.data.suggestions.length === 0 ? (
+                <Notice kind="success">The model is not confidently disagreeing with any of your categories.</Notice>
               ) : (
                 <DataTable
                   scroll
-                  rows={query.data.waiting as (Transaction & Record<string, unknown>)[]}
+                  rows={query.data.suggestions}
                   columns={[
                     { key: "date", label: "Date", format: "date" },
                     { key: "description", label: "Description" },
-                    { key: "type", label: "Type" },
-                    { key: "amount", label: "Amount", format: "money" },
-                    { key: "category", label: "Current category" },
-                    { key: "suggested", label: "Suggested category", render: () => <span className={ui.muted}>Model not connected</span> },
+                    { key: "category", label: "Current" },
+                    { key: "suggested", label: "Suggested", render: (r) => <b>{r.suggested}</b> },
+                    { key: "confidence", label: "Confidence", format: "percent" },
+                    {
+                      key: "apply",
+                      label: "",
+                      render: (r) => (
+                        <button type="button" className={`${ui.button} ${ui.small}`} disabled={apply.isPending} onClick={() => apply.mutate(r)}>
+                          Use it
+                        </button>
+                      ),
+                    },
                   ]}
                 />
               )}

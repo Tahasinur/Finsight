@@ -1,14 +1,69 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
-import { DataTable, ErrorState, Field, Loading, Metric, ModelPlaceholder, Notice, PageHeader, Section, ui } from "../components/ui";
+import { DataTable, ErrorState, Field, Loading, Metric, Notice, PageHeader, Section, ui } from "../components/ui";
 
 interface Unusual {
-  model_connected: false;
+  model_connected: boolean;
+  model: {
+    ready: boolean;
+    checked: number;
+    min_history: number;
+    tested?: { precision: number; recall: number; roc_auc: number };
+    flags: { date: string; description: string; category: string; amount: number; score: number; reason: string }[];
+  } | null;
   multiplier: number;
   expense_count: number;
   repeat_descriptions: number;
   flagged: { date: string; description: string; category: string; amount: number; usual_amount: number; times_usual: number }[];
+}
+
+function ModelFlags({ data }: { data: Unusual }) {
+  const model = data.model;
+  if (!model) {
+    return (
+      <Notice kind="warning">
+        The unusual-spend settings have not been trained on this computer yet. Run <code>python -m ml.train</code>, then reload. The rule check below still works.
+      </Notice>
+    );
+  }
+  if (!model.ready) {
+    return <Notice>The model compares payments with your own history and needs at least {model.min_history} expenses. You have {model.checked}.</Notice>;
+  }
+  return (
+    <>
+      <div className={ui.grid3}>
+        <Metric label="Payments compared" value={model.checked.toLocaleString()} />
+        <Metric label="Flagged by the model" value={model.flags.length.toLocaleString()} />
+        <Metric label="Method" value="Isolation Forest" hint="Fitted on your history only" />
+      </div>
+      <div style={{ marginTop: 16 }}>
+        {model.flags.length === 0 ? (
+          <Notice kind="success">Nothing looks out of character in your recorded payments.</Notice>
+        ) : (
+          <DataTable
+            scroll
+            rows={model.flags}
+            columns={[
+              { key: "date", label: "Date", format: "date" },
+              { key: "description", label: "Description" },
+              { key: "category", label: "Category" },
+              { key: "amount", label: "Amount", format: "money" },
+              { key: "reason", label: "Stands out because" },
+            ]}
+          />
+        )}
+      </div>
+      <p className={ui.tableNote}>A flag means "worth a look", not fraud. Most flags are ordinary one-off purchases.</p>
+      {model.tested && (
+        <div style={{ marginTop: 12 }}>
+          <Notice kind="warning">
+            This is a weak detector. In testing on simulated card holders it caught {(model.tested.recall * 100).toFixed(0)}% of another person's purchases, and {(model.tested.precision * 100).toFixed(0)} in 100 flags were one of them (ROC-AUC {model.tested.roc_auc.toFixed(2)}, where 0.5 is guessing). No flag does not mean nothing is wrong: check your statement.
+          </Notice>
+        </div>
+      )}
+    </>
+  );
 }
 
 export function UnusualTransactions() {
@@ -22,9 +77,7 @@ export function UnusualTransactions() {
   return (
     <>
       <PageHeader title="Unusual Transactions" caption="Flags payments that look out of character for your account, such as a bill that suddenly costs far more." />
-      <ModelPlaceholder title="The Unusual Transaction Flag model is not connected yet">
-        An Isolation Forest compares each payment with your own history (amount, timing, merchant and category). It is scored offline against labelled identity-theft data. Once its saved model is wired in, flags from it will appear here. Until then <b>no model flags are shown</b>; the rule check below is a simple, transparent stand-in, not the model.
-      </ModelPlaceholder>
+      {query.data && <ModelFlags data={query.data} />}
 
       <Section title="Rule check: repeat payments that suddenly cost more">
         <div className={ui.card} style={{ marginBottom: 16 }}>

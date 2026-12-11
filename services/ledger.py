@@ -327,6 +327,7 @@ def build_mapped_transactions(
 
 
 def infer_category(desc: str, transaction_type: str) -> str:
+    """Keyword fallback used when the text classifier is unavailable or unsure."""
     desc_lower = desc.casefold()
     if transaction_type == "income":
         if any(w in desc_lower for w in ["salary", "payroll", "wage", "paycheck"]):

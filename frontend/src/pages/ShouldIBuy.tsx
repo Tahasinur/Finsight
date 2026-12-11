@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { api, errorText } from "../api/client";
-import type { Goal, PurchaseRun } from "../api/types";
-import { Card, DataTable, ErrorState, Field, Loading, Metric, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
-import { money, number, percent } from "../lib/format";
+import type { Goal, PurchaseRun, RiskResult } from "../api/types";
+import { Card, ErrorState, Field, Loading, Metric, Notice, NumberField, PageHeader, Section, StaleNotice, ui } from "../components/ui";
+import { money, percent } from "../lib/format";
+import styles from "./Models.module.css";
 
 interface PurchasePage {
   context: {
@@ -17,16 +19,12 @@ interface PurchasePage {
     categories: string[];
     goals: Goal[];
   };
-  class_names: string[];
+  risk: RiskResult | null;
   latest: PurchaseRun | null;
 }
 
-const VERDICT_STYLE: Record<string, { background: string; color: string }> = {
-  "Strong Yes": { background: "var(--verdict-yes-bg)", color: "var(--verdict-yes-text)" },
-  "Cautious Yes": { background: "var(--verdict-cautious-bg)", color: "var(--verdict-cautious-text)" },
-  "Better Wait": { background: "var(--verdict-wait-bg)", color: "var(--verdict-wait-text)" },
-  No: { background: "var(--verdict-no-bg)", color: "var(--verdict-no-text)" },
-};
+const VERDICT_CLASS: Record<string, string> = { "Strong Yes": styles.good, "Cautious Yes": styles.caution, "Better Wait": styles.warn, No: styles.bad };
+const CHECK_BADGE: Record<string, [string, string]> = { pass: [ui.badgeGood, "Pass"], warn: [ui.badgeWarn, "Watch"], fail: [ui.badgeBad, "Fail"], unknown: [ui.badge, "Not set"] };
 
 export function ShouldIBuy() {
   const client = useQueryClient();
@@ -53,20 +51,24 @@ export function ShouldIBuy() {
 
   if (query.isPending) return <Loading label="Preparing the purchase check…" />;
   if (query.isError) return <ErrorState error={query.error} />;
-  const { context, class_names: classNames } = query.data;
+  const { context, risk } = query.data;
   const run = query.data.latest;
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   return (
     <>
-      <PageHeader title="Should I Buy This?" caption="Check how a purchase may affect your monthly budget and the goals you have saved." />
-      <Notice kind="warning">This estimate learns from labelled synthetic examples, not real purchase outcomes. Use it as a thinking aid, not financial advice.</Notice>
+      <PageHeader title="Should I Buy This?" caption="Affordability arithmetic from your own ledger, plus your Risk Score. Every check is shown." />
+      {!risk && (
+        <Notice>
+          Add your card history on the <Link to="/risk">Risk Score</Link> page to include repayment risk in the check.
+        </Notice>
+      )}
 
       <div className={ui.grid4} style={{ marginTop: 16 }}>
         <Metric label="Recorded monthly income" value={money(context.monthly_income)} />
         <Metric label="Recorded monthly spending" value={money(context.monthly_expenses)} />
         <Metric label="Recorded savings rate" value={percent(context.savings_rate)} />
-        <Metric label="Spending pattern" value={context.consumer_type} hint={context.consumer_note ?? undefined} />
+        <Metric label="Your Risk Score" value={risk ? percent(risk.probability, 0) : "Not set"} hint={risk ? `${risk.band} risk of a missed card payment` : "From the Risk Score page"} />
       </div>
 
       <Section title="Check a purchase">
@@ -116,53 +118,40 @@ export function ShouldIBuy() {
         </Card>
       </Section>
 
-      {run && <PurchaseResult run={run} classNames={classNames} />}
+      {run && <PurchaseResult run={run} />}
     </>
   );
 }
 
-function PurchaseResult({ run, classNames }: { run: PurchaseRun; classNames: string[] }) {
+function PurchaseResult({ run }: { run: PurchaseRun }) {
   const verdict = run.prediction.verdict;
-  const tone = VERDICT_STYLE[verdict] ?? VERDICT_STYLE["Cautious Yes"];
   return (
     <Section title="Result">
       <StaleNotice stale={run.stale} what="check" />
-      <div style={{ ...tone, borderRadius: 16, padding: "20px 24px", margin: "12px 0 16px" }} role="status">
-        <div style={{ font: "700 12px var(--font-display)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Purchase check</div>
-        <div style={{ font: "800 30px var(--font-display)", margin: "4px 0" }}>{verdict}</div>
+      <div className={`${styles.verdict} ${VERDICT_CLASS[verdict] ?? styles.caution}`} style={{ margin: "12px 0 16px" }} role="status">
+        <div className={styles.verdictLabel}>Purchase check</div>
+        <div className={styles.verdictValue}>{verdict}</div>
         <div style={{ fontWeight: 600 }}>
           {run.item_name} · {money(run.price)}
         </div>
       </div>
-      <div className={ui.grid3}>
-        <Metric label="Main estimate" value={verdict} />
-        <Metric label="Estimate confidence" value={percent(run.prediction.confidence)} hint="From synthetic training examples, not real outcomes." />
-        <Metric label="Your spending style" value={run.consumer_type} />
-      </div>
 
-      <div className={ui.grid2} style={{ marginTop: 16 }}>
-        {[
-          ["Main estimate", run.prediction.logistic_regression],
-          ["Second opinion", run.prediction.knn],
-        ].map(([label, model]) => {
-          const m = model as PurchaseRun["prediction"]["knn"];
-          return (
-            <Card key={label as string} title={`${label}: ${m.predicted_class}`}>
-              <DataTable rows={classNames.map((name) => ({ name, p: m.probabilities[name] ?? 0 }))} columns={[{ key: "name", label: "Verdict" }, { key: "p", label: "Model probability", format: "percent" }]} />
-            </Card>
-          );
-        })}
-      </div>
-
-      {run.reasons && run.reasons.length > 0 && (
-        <Card title="Why this result" className={ui.section}>
-          <ul className={ui.list}>
-            {run.reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      <Card title="How this was decided" subtitle="Any failed check means wait; a price above your balance, or three failures, means no.">
+        <ul className={styles.checks}>
+          {run.checks.map((check) => {
+            const [badge, label] = CHECK_BADGE[check.status] ?? CHECK_BADGE.unknown;
+            return (
+              <li key={check.check} className={styles.check}>
+                <span className={badge}>{label}</span>
+                <div>
+                  <b>{check.check}</b>
+                  <div className={ui.muted}>{check.detail}</div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
 
       <Section title="Goal impact">
         {!run.goal || !run.goal_impact ? (
@@ -189,15 +178,7 @@ function PurchaseResult({ run, classNames }: { run: PurchaseRun; classNames: str
         </div>
       )}
 
-      {run.feature_table && (
-        <Section title="Details used in this check">
-          <details className={ui.details}>
-            <summary>Show the {run.feature_table.length} model inputs</summary>
-            <DataTable rows={run.feature_table} columns={[{ key: "input", label: "Input" }, { key: "value", label: "Value", render: (r) => number(Number(r.value), 3) }]} />
-            {run.training_rows && <p className={ui.tableNote}>Training set: {run.training_rows.toLocaleString()} synthetic examples; holdout: {run.test_rows?.toLocaleString()}. No real purchase-outcome dataset is available.</p>}
-          </details>
-        </Section>
-      )}
+      <p className={ui.tableNote}>Educational guidance, not financial advice. No bank is connected; the balance is the one you entered.</p>
     </Section>
   );
 }

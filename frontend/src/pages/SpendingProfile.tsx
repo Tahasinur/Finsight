@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { CartesianGrid, Legend, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
+import { Link } from "react-router-dom";
 import { api } from "../api/client";
-import { DataTable, ErrorState, FrameTable, Loading, Metric, ModelPlaceholder, Notice, PageHeader, Section, ui } from "../components/ui";
+import { Card, DataTable, ErrorState, FrameTable, Loading, Metric, Notice, PageHeader, Section, ui } from "../components/ui";
 import { monthLabel, percent } from "../lib/format";
 
 interface MonthRow extends Record<string, unknown> {
@@ -16,8 +17,76 @@ interface MonthRow extends Record<string, unknown> {
   monthly_burn_rate: number;
 }
 
+interface Segment {
+  segment: number;
+  name: string;
+  you: Record<string, number>;
+  segments: ({ segment: number; name: string; size: number; share: number; outcome_rate?: number } & Record<string, unknown>)[];
+  algorithm: string;
+  people: number;
+}
+
+const BEHAVIOUR: { key: string; label: string; format: "percent" | "number" }[] = [
+  { key: "utilization_mean", label: "Average share of limit used", format: "percent" },
+  { key: "payment_ratio", label: "Share of bills paid back", format: "percent" },
+  { key: "late_payment_count", label: "Late months (of 6)", format: "number" },
+  { key: "months_paid_in_full", label: "Months paid in full", format: "number" },
+  { key: "avg_spend_ratio", label: "New spending as share of limit", format: "percent" },
+];
+
+function SegmentView({ connected, segment }: { connected: boolean; segment: Segment | null }) {
+  if (!connected) {
+    return (
+      <Notice kind="warning">
+        The segment model has not been trained on this computer yet. Run <code>python -m ml.train</code>, then reload.
+      </Notice>
+    );
+  }
+  if (!segment) {
+    return (
+      <Notice>
+        Your segment is worked out from your card history. <Link to="/risk">Fill in the Risk Score page</Link> once and it appears here.
+      </Notice>
+    );
+  }
+  const mine = segment.segments.find((s) => s.segment === segment.segment);
+  const show = (value: unknown, format: "percent" | "number") => (typeof value !== "number" ? "—" : format === "percent" ? percent(value, 0) : value.toFixed(0));
+  return (
+    <>
+      <div className={ui.grid3}>
+        <Metric label="Your segment" value={segment.name} hint={`One of ${segment.segments.length} learned from ${segment.people.toLocaleString()} card holders`} />
+        <Metric label="Card holders like you" value={percent(mine?.share, 0)} />
+        <Metric label="Missed next payment, in your segment" value={percent(mine?.outcome_rate, 0)} hint="Observed in the data. Not used to build the segments." />
+      </div>
+      <Card title="You compared with your segment" className={ui.section}>
+        <DataTable
+          rows={BEHAVIOUR.map((b) => ({ measure: b.label, you: show(segment.you[b.key], b.format), typical: show(mine?.[b.key], b.format) }))}
+          columns={[
+            { key: "measure", label: "Measure" },
+            { key: "you", label: "You" },
+            { key: "typical", label: "Typical in segment" },
+          ]}
+        />
+      </Card>
+      <Card title="All segments" className={ui.section}>
+        <DataTable
+          rows={segment.segments}
+          columns={[
+            { key: "name", label: "Segment" },
+            { key: "share", label: "Share of people", format: "percent" },
+            { key: "utilization_mean", label: "Limit used", format: "percent" },
+            { key: "late_payment_count", label: "Late months", format: "number" },
+            { key: "outcome_rate", label: "Missed next payment", format: "percent" },
+          ]}
+        />
+      </Card>
+    </>
+  );
+}
+
 interface Spending {
-  model_connected: false;
+  model_connected: boolean;
+  segment: Segment | null;
   status: "empty" | "insufficient" | "ok";
   message?: string;
   monthly?: Record<string, unknown>[];
@@ -47,12 +116,16 @@ export function SpendingProfile() {
   return (
     <>
       <PageHeader title="Spending Profile" caption="Which kind of spender your account looks like, and how your months compare with each other." />
-      <ModelPlaceholder title="Spending Profile segments are not connected yet">
-        Segments are learned offline from thousands of real bank accounts and saved as a segment model. Once it is wired in, your account is assigned to one named segment here. Until then <b>no segment is shown</b>. The month-by-month pattern below compares your own months with each other only.
-      </ModelPlaceholder>
       {query.isPending && <Loading label="Comparing your months…" />}
       {query.isError && <ErrorState error={query.error} />}
-      {query.data && <Body data={query.data} />}
+      {query.data && (
+        <>
+          <SegmentView connected={query.data.model_connected} segment={query.data.segment} />
+          <div className={ui.section}>
+            <Body data={query.data} />
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -117,9 +190,9 @@ function Body({ data }: { data: Spending }) {
               />
               <Legend />
               {groups.map((group) => (
-                <Scatter key={group.profile} name={group.profile} data={group.points} fill={PROFILE_COLORS[group.profile]} />
+                <Scatter isAnimationActive={false} key={group.profile} name={group.profile} data={group.points} fill={PROFILE_COLORS[group.profile]} />
               ))}
-              {latest && <Scatter name="Latest month" data={[latest]} fill="var(--brand-900)" shape="star" />}
+              {latest && <Scatter isAnimationActive={false} name="Latest month" data={[latest]} fill="var(--brand-900)" shape="star" />}
             </ScatterChart>
           </ResponsiveContainer>
         </div>

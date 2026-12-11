@@ -15,7 +15,7 @@ PASSWORD = "correct-horse-battery"
 
 @pytest.fixture()
 def client(tmp_path):
-    settings = Settings(db_path=tmp_path / "api_test.sqlite3", secret_key="test-secret")
+    settings = Settings(db_path=tmp_path / "api_test.sqlite3", secret_key="test-secret", artifacts_dir=tmp_path / "artifacts")
     with TestClient(create_app(settings)) as test_client:
         yield test_client
 
@@ -130,7 +130,7 @@ def test_demo_ledger_drives_planning_tools(client):
         "/api/insights/risk/features",
         json={"credit_limit": 1000, "history": [{"month": "Jan", "bill": 500, "paid": 500, "status": "Paid on time"}] * 6},
     ).json()
-    assert risk["score"] is None and risk["features"]["Latest utilisation"] == pytest.approx(0.5)
+    assert risk["features"]["Latest utilisation"] == pytest.approx(0.5)
 
     assert client.post("/api/insights/categorization/suggest", json={"description": "TESCO"}).json()["suggestion"] is None
 

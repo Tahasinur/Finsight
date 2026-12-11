@@ -1,19 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Link } from "react-router-dom";
 import { api, errorText } from "../api/client";
 import { Icon } from "../components/Icon";
 import { Card, DataTable, ErrorState, Loading, Metric, Notice, PageHeader, Section, ui } from "../components/ui";
-import { ClassifierTable, type Classifiers, type Clustering } from "./ModelEvaluation";
 
 interface Console {
   stats: { user_count: number; admin_count: number; private_ledger_count: number; transaction_row_count: number };
   users: Record<string, unknown>[];
-  classifiers: Classifiers;
-  example_ledger: { rows: number; clustering: Clustering };
-  synthetic_rows: number | null;
+  example_ledger: { rows: number };
 }
-
-const PROFILE_COLORS: Record<string, string> = { "Heavy Consumer": "#f87171", "Balanced Consumer": "#f59e0b", "Light Consumer": "#10b981" };
 
 export function AdminConsole() {
   const client = useQueryClient();
@@ -23,16 +18,6 @@ export function AdminConsole() {
   if (query.isPending) return <Loading label="Loading system stats…" />;
   if (query.isError) return <ErrorState error={query.error} />;
   const data = query.data;
-  const clustering = data.example_ledger.clustering;
-  const distribution = clustering.available
-    ? Object.entries(
-        (clustering.distribution ?? []).reduce<Record<string, number>>((acc, row) => {
-          acc[String(row.profile)] = (acc[String(row.profile)] ?? 0) + Number(row.months);
-          return acc;
-        }, {}),
-      ).map(([profile, months]) => ({ profile, months }))
-    : [];
-
   return (
     <>
       <PageHeader title="Admin Console" caption="Local system health and aggregate account counts. Other users' transaction details are never shown here." />
@@ -59,40 +44,10 @@ export function AdminConsole() {
         />
       </Section>
 
-      <Section title="Demo model evaluation">
-        <p className={ui.muted} style={{ marginBottom: 12 }}>
-          Purchase metrics use synthetic labels. The clustering view uses only the bundled example ledger, never other users' data.
-        </p>
-        <div className={ui.grid2}>
-          <Card title="Purchase classifiers">
-            <ClassifierTable classifiers={data.classifiers} />
-          </Card>
-          <Card title="Example ledger · months per pattern">
-            {clustering.available ? (
-              <>
-                <div style={{ height: 220 }} role="img" aria-label="Bar chart of months per spending pattern in the example ledger">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={distribution} margin={{ left: 0, right: 8, top: 8 }}>
-                      <XAxis dataKey="profile" fontSize={12} tickLine={false} />
-                      <YAxis allowDecimals={false} fontSize={12} width={32} tickLine={false} axisLine={false} />
-                      <Tooltip />
-                      <Bar dataKey="months" name="Months" radius={[4, 4, 0, 0]}>
-                        {distribution.map((row) => (
-                          <Cell key={row.profile} fill={PROFILE_COLORS[row.profile] ?? "var(--chart-1)"} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className={ui.tableNote}>
-                  K-Means inertia {clustering.inertia?.toFixed(3)} · silhouette {clustering.silhouette?.toFixed(3) ?? "N/A"}
-                </p>
-              </>
-            ) : (
-              <Notice>{clustering.message}</Notice>
-            )}
-          </Card>
-        </div>
+      <Section title="Models">
+        <Notice>
+          How each model was built and scored is in the <Link to="/model-evaluation">Model Lab</Link>.
+        </Notice>
       </Section>
 
       <Section title="Sample data">
@@ -108,13 +63,6 @@ export function AdminConsole() {
                 <Icon name="download" /> Download
               </a>
             </div>
-          </Card>
-          <Card title="Purchase training set" subtitle={data.synthetic_rows === null ? "Generated the first time the purchase models load." : `Synthetic labelled rows: ${data.synthetic_rows.toLocaleString()}`}>
-            {data.synthetic_rows !== null && (
-              <a className={ui.button} href="/api/admin/synthetic.csv">
-                <Icon name="download" /> Download synthetic training data
-              </a>
-            )}
           </Card>
         </div>
       </Section>

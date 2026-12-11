@@ -1,0 +1,3 @@
+- Keep the legacy Streamlit app in `app.py` and `pages/` as a fallback until React fully replaces it.
+- Keep dataset files in `data/raw/` and `data/processed/`; loaders download them and check SHA-256 checksums.
+- Run `npm run build` in `frontend/` to produce `frontend/dist`.

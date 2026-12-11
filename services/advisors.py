@@ -1,27 +1,29 @@
-"""Planning tools (Should I Buy This?, Budget Helper, Money Rules, Goals, FinSight AI) without Streamlit."""
+"""Planning tools (Should I Buy This?, Budget Helper, Money Rules, Goals, FinSight AI) for the API."""
 
 from __future__ import annotations
 
 from calendar import monthrange
 from dataclasses import asdict
 from datetime import date
-from functools import lru_cache
 
 import pandas as pd
 
 from models.budget_csp import optimize_budget_csp
 from models.goal_astar import plan_savings_goal
-from models.purchase_classifier import (
-    CATEGORY_IMPACT_WEIGHTS,
-    CLASS_NAMES,
-    predict_purchase,
-    simulate_goal_impact,
-    train_purchase_models,
-)
+from models.purchase_impact import CATEGORY_IMPACT_WEIGHTS, simulate_goal_impact
 from models.rule_engine import evaluate_financial_rules
 from models.spending_clustering import fit_spending_clusters
 from utils.calculations import format_currency, monthly_financial_metrics, transaction_fingerprint
 
+# Limits for the purchase check. These are common personal-finance rules of thumb, not learned values,
+# and are awaiting team sign-off (docs/BUY_ADVISOR.md explains each one).
+SHARE_OF_BALANCE_WATCH = 0.20  # price above this share of the available balance: watch
+SHARE_OF_BALANCE_FAIL = 1.00  # price above the whole balance: fail
+BUFFER_MONTHS_WATCH = 3.0  # fewer months of recorded spending left afterwards: watch
+BUFFER_MONTHS_FAIL = 1.0  # fewer than this: fail
+EARN_BACK_MONTHS_WATCH = 1.0  # more months of surplus needed to earn the price back: watch
+EARN_BACK_MONTHS_FAIL = 3.0  # more than this: fail
+CLASS_NAMES = ["Strong Yes", "Cautious Yes", "Better Wait", "No"]  # best to worst
 BUDGET_KEYS = [
     "housing",
     "food",
@@ -34,29 +36,6 @@ BUDGET_KEYS = [
     "savings",
 ]
 PRIORITY_ORDER = {"High": 0, "Medium": 1, "Low": 2, "Positive": 3}
-FEATURE_LABELS = {
-    "item_cost_balance_ratio": "Price / available balance",
-    "item_cost_monthly_income_ratio": "Price / monthly income",
-    "days_left_in_month": "Days left this month",
-    "goal_urgency": "Purchase urgency (1-5)",
-    "category_impact_weight": "Category effect on spending",
-    "monthly_expense_ratio": "Monthly expenses / income",
-    "savings_rate": "Recorded savings rate",
-    "discretionary_spending_share": "Discretionary spending share",
-    "nearest_goal_days_left": "Days to selected goal",
-    "goal_gap_ratio": "Selected goal still unfunded",
-    "consumer_heavy_flag": "Heavy Consumer profile flag",
-    "consumer_light_flag": "Light Consumer profile flag",
-    "consumer_balanced_flag": "Balanced Consumer profile flag",
-}
-
-
-@lru_cache(maxsize=1)
-def purchase_models():
-    """The demo-trained purchase classifiers, trained once per process."""
-    return train_purchase_models()
-
-
 def latest_month_metrics(frame: pd.DataFrame) -> dict | None:
     monthly = monthly_financial_metrics(frame)
     if monthly.empty:
@@ -136,7 +115,9 @@ def check_purchase(
     urgency: int,
     goal: dict | None,
     today: date,
+    risk: dict | None = None,
 ) -> dict:
+    """Affordability arithmetic plus the person's latest Risk Score. Every check is shown."""
     if not item_name.strip():
         raise ValueError("Add an item name so the result is easy to review.")
     if price <= 0:
@@ -145,25 +126,10 @@ def check_purchase(
         raise ValueError("Enter a positive available balance before evaluating affordability.")
     if category not in CATEGORY_IMPACT_WEIGHTS:
         raise ValueError("Choose one of the listed categories.")
-    models = purchase_models()
-    goals = context["goals"]
-    nearest = min(goals, key=lambda g: g["deadline_date"]) if goals else None
-    nearest_days = days_until(nearest["deadline_date"], today) if nearest else 3650
-    nearest_gap = goal_gap(nearest) if nearest else 0.0
-    shared = dict(
-        current_balance=balance,
-        days_left_in_month=days_left,
-        goal_urgency=urgency,
-        category=category,
-        monthly_income=context["monthly_income"],
-        monthly_expenses=context["monthly_expenses"],
-        savings_rate=context["savings_rate"],
-        discretionary_spending_share=context["discretionary_share"],
-        nearest_goal_days_left=nearest_days,
-        goal_gap_ratio=nearest_gap,
-        consumer_type=context["consumer_type"],
-    )
-    prediction = predict_purchase(models, item_cost=price, **shared)
+
+    income, expenses = context["monthly_income"], context["monthly_expenses"]
+    checks = affordability_checks(price, balance, income, expenses, risk)
+    verdict = verdict_from(checks)
     impact = None
     if goal:
         impact = simulate_goal_impact(
@@ -174,61 +140,94 @@ def check_purchase(
             float(goal["monthly_saving_limit"]),
         )
     alternative = None
-    if prediction["verdict"] in {"Better Wait", "No"}:
-        alternative = _alternative(models, prediction["verdict"], price, shared)
+    if verdict in {"Better Wait", "No"}:
+        alternative = _alternative(verdict, price, balance, income, expenses, risk)
     run = {
         "item_name": item_name.strip(),
         "price": float(price),
         "balance": float(balance),
         "category": category,
-        "prediction": prediction,
+        "urgency": int(urgency),
+        "days_left": int(days_left),
+        "prediction": {"verdict": verdict},
+        "checks": checks,
         "consumer_type": context["consumer_type"],
+        "risk": None if risk is None else {"probability": risk["probability"], "band": risk["band"], "flagged": risk["flagged"]},
         "goal": goal,
         "goal_impact": impact,
         "alternative": alternative,
         "transaction_fingerprint": transaction_fingerprint(frame),
     }
     run["reasons"] = purchase_reasons(run)
-    run["feature_table"] = [
-        {"input": FEATURE_LABELS.get(key, key), "value": value} for key, value in prediction["features"].items()
-    ]
-    run["training_rows"] = models.training_rows
-    run["test_rows"] = models.test_rows
     return run
 
 
-def _alternative(models, verdict: str, price: float, shared: dict) -> str:
+def affordability_checks(price: float, balance: float, income: float, expenses: float, risk: dict | None) -> list[dict]:
+    """Each check is pass, warn or fail with the number it was decided on."""
+    surplus = income - expenses
+    left = balance - price
+    checks = []
+
+    def add(name: str, status: str, detail: str) -> None:
+        checks.append({"check": name, "status": status, "detail": detail})
+
+    share = price / balance
+    add(
+        "Share of available balance",
+        "fail" if share > SHARE_OF_BALANCE_FAIL else "warn" if share > SHARE_OF_BALANCE_WATCH else "pass",
+        f"The price is {share:.0%} of your available {format_currency(balance)}.",
+    )
+    if expenses > 0:
+        months = left / expenses
+        add(
+            "Safety buffer afterwards",
+            "fail" if months < BUFFER_MONTHS_FAIL else "warn" if months < BUFFER_MONTHS_WATCH else "pass",
+            f"{format_currency(max(left, 0))} would remain, about {max(months, 0):.1f} months of your recorded spending.",
+        )
+    else:
+        add("Safety buffer afterwards", "warn", "No spending is recorded, so the buffer cannot be measured.")
+    if surplus > 0:
+        recover = price / surplus
+        add(
+            "Time to earn it back",
+            "fail" if recover > EARN_BACK_MONTHS_FAIL else "warn" if recover > EARN_BACK_MONTHS_WATCH else "pass",
+            f"Your latest month left {format_currency(surplus)}, so this is {recover:.1f} months of surplus.",
+        )
+    else:
+        add("Time to earn it back", "fail", "Your latest recorded month left no surplus.")
+    if risk is None:
+        add("Repayment risk", "unknown", "No Risk Score yet. Fill in the Risk Score page to include it.")
+    else:
+        status = "fail" if risk["flagged"] else "warn" if risk["probability"] >= risk["base_rate"] else "pass"
+        add("Repayment risk", status, f"Your Risk Score estimates a {risk['probability']:.0%} chance of a missed card payment ({risk['band']}).")
+    return checks
+
+
+def verdict_from(checks: list[dict]) -> str:
+    fails = sum(1 for c in checks if c["status"] == "fail")
+    warns = sum(1 for c in checks if c["status"] == "warn")
+    if checks[0]["status"] == "fail" or fails >= 3:
+        return "No"
+    if fails:
+        return "Better Wait"
+    if warns:
+        return "Cautious Yes"
+    return "Strong Yes"
+
+
+def _alternative(verdict: str, price: float, balance: float, income: float, expenses: float, risk: dict | None) -> str:
     order = {name: position for position, name in enumerate(CLASS_NAMES)}
     for discount in [0.85, 0.70, 0.55, 0.40, 0.25]:
-        alternative_price = round(price * discount, 2)
-        result = predict_purchase(models, item_cost=alternative_price, **shared)
-        if order[result["verdict"]] < order[verdict]:
-            return (
-                f"A lower-cost option near {format_currency(alternative_price)} shifts the demo model's verdict to "
-                f"{result['verdict']}. Compare the real price and your priorities before deciding."
-            )
-    return "Consider waiting until your available balance or monthly savings capacity is stronger, then run the check again."
+        cheaper = round(price * discount, 2)
+        result = verdict_from(affordability_checks(cheaper, balance, income, expenses, risk))
+        if order[result] < order[verdict]:
+            return f"At about {format_currency(cheaper)} the same checks give {result}. Compare the real price and your priorities before deciding."
+    return "Consider waiting until your balance or monthly surplus is stronger, then run the check again."
 
 
 def purchase_reasons(run: dict) -> list[str]:
-    features = run["prediction"]["features"]
-    reasons = [
-        f"This purchase is {features['item_cost_balance_ratio']:.0%} of the available balance you entered.",
-        f"Recorded monthly expenses are {features['monthly_expense_ratio']:.0%} of income and the recorded savings rate is {features['savings_rate']:.0%}.",
-    ]
-    flags = [
-        name
-        for name, field in [
-            ("Heavy Consumer", "consumer_heavy_flag"),
-            ("Light Consumer", "consumer_light_flag"),
-            ("Balanced Consumer", "consumer_balanced_flag"),
-        ]
-        if features[field] == 1
-    ]
-    if flags:
-        reasons.append(f"Your recent monthly spending patterns cluster as {flags[0]}.")
-    else:
-        reasons.append("There is not enough monthly history to assign a consumer profile; the model received no profile flag.")
+    flagged = [c["detail"] for c in run["checks"] if c["status"] in {"fail", "warn"}]
+    reasons = flagged or ["Every affordability check passed."]
     goal, impact = run.get("goal"), run.get("goal_impact")
     if goal and impact:
         if impact["extra_months"] is not None:
@@ -363,13 +362,13 @@ def guidance_actions(triggered_rules: list[dict], purchase_run: dict | None, bud
         if rule["priority"] != "Positive"
     ]
     if purchase_run is not None:
-        verdict = purchase_run["prediction"]["logistic_regression"]["predicted_class"]
+        verdict = purchase_run["prediction"]["verdict"]
         if verdict in {"Better Wait", "No"}:
             actions.append(
                 {
                     "priority": "High" if verdict == "No" else "Medium",
-                    "source": "Purchase estimate",
-                    "text": f"Review {purchase_run['item_name']} before proceeding; the demo-trained estimate returned {verdict}.",
+                    "source": "Purchase check",
+                    "text": f"Review {purchase_run['item_name']} before proceeding; the affordability check returned {verdict}.",
                 }
             )
     if budget_run is not None and _get(budget_run["result"], "feasible"):

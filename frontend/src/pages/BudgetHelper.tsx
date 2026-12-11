@@ -37,7 +37,7 @@ export function BudgetHelper() {
       setIncome(monthly_income);
       setTargets(rest);
     }
-  }, [query.data]);
+  }, [query.data?.defaults]);
 
   const solve = useMutation({
     mutationFn: () => api.post<BudgetRun>("/plan/budget", { monthly_income: income, targets }),
@@ -122,7 +122,7 @@ function BudgetResultView({ run }: { run: BudgetRun }) {
                     <XAxis dataKey="category" interval={0} angle={-30} textAnchor="end" fontSize={11} tickLine={false} />
                     <YAxis tickFormatter={(v) => money(v, true)} fontSize={12} width={70} tickLine={false} axisLine={false} />
                     <Tooltip formatter={(v) => money(Number(v))} />
-                    <Bar dataKey="allocated" name="Allocated" radius={[4, 4, 0, 0]}>
+                    <Bar isAnimationActive={false} dataKey="allocated" name="Allocated" radius={[4, 4, 0, 0]}>
                       {rows.map((row, i) => (
                         <Cell key={row.category} fill={BAR_COLORS[i % BAR_COLORS.length]} />
                       ))}

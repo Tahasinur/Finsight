@@ -17,6 +17,7 @@ from utils.auth import (
     change_user_password,
     clear_user_financial_data,
     delete_custom_category,
+    end_other_sessions,
     export_user_data,
     get_user_by_id,
     get_user_categories,
@@ -31,15 +32,19 @@ from utils.data_loader import DEFAULT_DATA_PATH, EXPENSE_CATEGORIES, INCOME_CATE
 
 router = APIRouter(tags=["account"])
 
-MODULE_STATUS = [
-    {"module": "Spending Profile", "status": "Needs 3+ transaction months", "uses": "This account's monthly ledger"},
-    {"module": "Should I Buy This?", "status": "Ready · synthetic training", "uses": "This account plus demo-labeled outcomes"},
-    {"module": "Budget Helper", "status": "Ready when inputs are entered", "uses": "Your budget targets"},
-    {"module": "Goals", "status": "Ready when a goal is saved", "uses": "Your goals and savings limit"},
-    {"module": "Risk Score", "status": "Model not connected yet", "uses": "Your card history form"},
-    {"module": "Smart Categorization", "status": "Model not connected yet", "uses": "Transaction descriptions"},
-    {"module": "Unusual Transactions", "status": "Rule check only; model not connected yet", "uses": "This account's expenses"},
-]
+def module_status(artifacts_dir) -> list[dict]:
+    def model(*parts: str) -> str:
+        return "Ready" if artifacts_dir.joinpath(*parts).is_file() else "Run python -m ml.train"
+
+    return [
+        {"module": "Risk Score", "status": model("risk", "model.joblib"), "uses": "Your card history form"},
+        {"module": "Spending Profile", "status": model("clustering", "uci_behaviour_segments.joblib"), "uses": "Your saved card history and monthly ledger"},
+        {"module": "Should I Buy This?", "status": "Ready", "uses": "Your ledger, balance and latest risk score"},
+        {"module": "Smart Categorization", "status": model("categorizer", "model.joblib"), "uses": "Transaction descriptions"},
+        {"module": "Unusual Transactions", "status": model("anomaly", "settings.json"), "uses": "This account's expenses (20 or more)"},
+        {"module": "Budget Helper", "status": "Ready when inputs are entered", "uses": "Your budget targets"},
+        {"module": "Goals", "status": "Ready when a goal is saved", "uses": "Your goals and savings limit"},
+    ]
 
 
 def _bad_request(error: Exception) -> HTTPException:
@@ -104,6 +109,7 @@ def avatar(session: Session = Depends(current_session)) -> FileResponse:
 def change_password(body: PasswordBody, session: Session = Depends(current_session)) -> Response:
     try:
         change_user_password(session.user_id, body.current_password, body.new_password, session.db_path)
+        end_other_sessions(session.user_id, session.token, session.db_path)
     except ValueError as error:
         raise _bad_request(error) from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -149,7 +155,7 @@ def settings(session: Session = Depends(current_session)) -> dict:
             "expense": [c for c in categories["expense"] if c not in EXPENSE_CATEGORIES],
         },
         "ledger_rows": int(len(session.ledger())),
-        "module_status": MODULE_STATUS,
+        "module_status": module_status(session.artifacts_dir),
     }
 
 
@@ -178,7 +184,7 @@ def add_category(body: CategoryBody, session: Session = Depends(current_session)
     return get_user_categories(session.user_id, session.db_path)
 
 
-@router.delete("/settings/categories/{name}")
+@router.delete("/settings/categories/{name:path}")
 def remove_category(name: str, session: Session = Depends(current_session)) -> dict:
     try:
         delete_custom_category(session.user_id, name, session.db_path)

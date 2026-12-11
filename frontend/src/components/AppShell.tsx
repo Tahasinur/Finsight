@@ -1,10 +1,13 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { User } from "../api/types";
 import { useSignOut } from "../auth";
+import { useAvatarVersion } from "../lib/avatar";
 import { initials } from "../lib/format";
 import { setThemePreference, useTheme } from "../lib/theme";
 import { sections, type NavPage } from "../nav";
+import { prefetchPage, preloadPages } from "../routes";
 import styles from "./AppShell.module.css";
 import { Icon } from "./Icon";
 
@@ -34,9 +37,10 @@ function Brand() {
 }
 
 function Avatar({ user }: { user: User }) {
+  const avatarVersion = useAvatarVersion();
   return (
     <span className={styles.avatar}>
-      {user.has_avatar ? <img src={`/api/profile/avatar?v=${user.user_id}`} alt="" /> : initials(user.display_name)}
+      {user.has_avatar ? <img src={`/api/profile/avatar?v=${user.user_id}-${avatarVersion}`} alt="" /> : initials(user.display_name)}
     </span>
   );
 }
@@ -124,8 +128,10 @@ export function AppShell({ user }: { user: User }) {
   const signOut = useSignOut();
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const client = useQueryClient();
+  const isAdmin = user.role === "admin";
 
-  const all = sections(user.role === "admin");
+  const all = sections(isAdmin);
   const currentSlug = location.pathname.replace(/^\//, "").split("/")[0];
   const primary = all.filter((section) => !ACCOUNT_SECTIONS.has(section.title));
   const account = all.filter((section) => ACCOUNT_SECTIONS.has(section.title)).flatMap((section) => section.pages);
@@ -133,7 +139,11 @@ export function AppShell({ user }: { user: User }) {
   useEffect(() => {
     setDrawer(false);
     setOpenMenu(null);
+    window.scrollTo(0, 0);
   }, [location.pathname]);
+
+  // Load every page's code in the background so switching pages never waits on a chunk.
+  useEffect(() => preloadPages(sections(isAdmin).flatMap((section) => section.pages.map((page) => page.slug))), [isAdmin]);
 
   // Mobile drawer: Escape closes it, focus moves in on open and back to the menu button on close.
   useEffect(() => {
@@ -153,6 +163,8 @@ export function AppShell({ user }: { user: User }) {
   const handleSignOut = () => signOut.mutate(undefined, { onSuccess: () => navigate("/login", { replace: true }) });
   const toggle = (name: string) => setOpenMenu((current) => (current === name ? null : name));
   const close = () => setOpenMenu(null);
+  // Fetch a page's data on hover or keyboard focus, before the click lands.
+  const prefetch = (slug: string) => ({ onPointerEnter: () => prefetchPage(client, slug), onFocus: () => prefetchPage(client, slug) });
 
   return (
     <div className={styles.frame}>
@@ -167,7 +179,7 @@ export function AppShell({ user }: { user: User }) {
             const menuLabel = MENU_SECTIONS[section.title];
             if (!menuLabel) {
               return section.pages.map((page) => (
-                <NavLink key={page.slug} to={`/${page.slug}`} className={({ isActive }) => (isActive ? styles.pillActive : styles.pill)}>
+                <NavLink key={page.slug} to={`/${page.slug}`} {...prefetch(page.slug)} className={({ isActive }) => (isActive ? styles.pillActive : styles.pill)}>
                   {page.label}
                 </NavLink>
               ));
@@ -176,7 +188,7 @@ export function AppShell({ user }: { user: User }) {
             return (
               <Menu key={section.title} id={`menu-${menuLabel}`} label={menuLabel} active={active} open={openMenu === menuLabel} onToggle={() => toggle(menuLabel)} onClose={close}>
                 {section.pages.map((page) => (
-                  <NavLink key={page.slug} to={`/${page.slug}`} className={({ isActive }) => (isActive ? styles.itemActive : styles.item)}>
+                  <NavLink key={page.slug} to={`/${page.slug}`} {...prefetch(page.slug)} className={({ isActive }) => (isActive ? styles.itemActive : styles.item)}>
                     <span className={styles.itemIcon}>
                       <Icon name={page.icon} size={17} />
                     </span>
@@ -205,7 +217,7 @@ export function AppShell({ user }: { user: User }) {
               <div className={styles.whoRole}>{user.role}</div>
             </div>
             {account.map((page) => (
-              <NavLink key={page.slug} to={`/${page.slug}`} className={({ isActive }) => (isActive ? styles.itemActive : styles.item)}>
+              <NavLink key={page.slug} to={`/${page.slug}`} {...prefetch(page.slug)} className={({ isActive }) => (isActive ? styles.itemActive : styles.item)}>
                 <span className={styles.itemIcon}>
                   <Icon name={page.icon} size={17} />
                 </span>
@@ -247,7 +259,7 @@ export function AppShell({ user }: { user: User }) {
               <div key={section.title} role="group" aria-label={section.title}>
                 <div className={styles.drawerTitle}>{section.title}</div>
                 {section.pages.map((page) => (
-                  <NavLink key={page.slug} to={`/${page.slug}`} className={({ isActive }) => (isActive ? styles.itemActive : styles.item)}>
+                  <NavLink key={page.slug} to={`/${page.slug}`} {...prefetch(page.slug)} className={({ isActive }) => (isActive ? styles.itemActive : styles.item)}>
                     <span className={styles.itemIcon}>
                       <Icon name={page.icon} size={17} />
                     </span>

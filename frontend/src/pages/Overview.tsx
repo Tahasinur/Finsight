@@ -121,8 +121,8 @@ function CashFlowChart({ data }: { data: OverviewData }) {
             <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12.5} tick={{ fill: "var(--muted)" }} />
             <YAxis tickFormatter={compact} tickLine={false} axisLine={false} fontSize={12.5} tick={{ fill: "var(--muted)" }} width={52} />
             <Tooltip cursor={{ fill: "rgb(37 99 235 / 0.06)", radius: 12 }} content={<ChipTooltip />} />
-            <Bar dataKey="income" name="Income" fill="url(#hatch-income)" radius={[8, 8, 2, 2]} maxBarSize={56} />
-            <Bar dataKey="spending" name="Spending" fill="url(#hatch-spend)" radius={[8, 8, 2, 2]} maxBarSize={56} />
+            <Bar isAnimationActive={false} dataKey="income" name="Income" fill="url(#hatch-income)" radius={[8, 8, 2, 2]} maxBarSize={56} />
+            <Bar isAnimationActive={false} dataKey="spending" name="Spending" fill="url(#hatch-spend)" radius={[8, 8, 2, 2]} maxBarSize={56} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -138,8 +138,8 @@ function CashFlowChart({ data }: { data: OverviewData }) {
           <XAxis dataKey="label" tickFormatter={dayLabel} tickLine={false} axisLine={false} fontSize={12.5} tick={{ fill: "var(--muted)" }} minTickGap={28} />
           <YAxis tickFormatter={compact} tickLine={false} axisLine={false} fontSize={12.5} tick={{ fill: "var(--muted)" }} width={52} />
           <Tooltip cursor={{ stroke: "var(--faint)", strokeDasharray: "3 3" }} content={<ChipTooltip formatLabel={dayLabel} />} />
-          <Area type="monotone" dataKey="income" name="Income" stroke="var(--green)" strokeWidth={2.5} fill="url(#fade-income)" />
-          <Area type="monotone" dataKey="spending" name="Spending" stroke="var(--pink)" strokeWidth={2.5} strokeDasharray="6 4" fill="transparent" />
+          <Area isAnimationActive={false} type="monotone" dataKey="income" name="Income" stroke="var(--green)" strokeWidth={2.5} fill="url(#fade-income)" />
+          <Area isAnimationActive={false} type="monotone" dataKey="spending" name="Spending" stroke="var(--pink)" strokeWidth={2.5} strokeDasharray="6 4" fill="transparent" />
         </AreaChart>
       </ResponsiveContainer>
     </div>

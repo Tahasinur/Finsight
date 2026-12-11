@@ -149,6 +149,16 @@ def initialize_auth_store(db_path: str | Path = AUTH_DB_PATH) -> None:
         )
         connection.execute(
             """
+            CREATE TABLE IF NOT EXISTS user_sessions (
+                session_hash TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                expires_at TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        connection.execute(
+            """
             CREATE TABLE IF NOT EXISTS login_attempts (
                 email TEXT PRIMARY KEY,
                 attempt_count INTEGER DEFAULT 1,
@@ -158,6 +168,49 @@ def initialize_auth_store(db_path: str | Path = AUTH_DB_PATH) -> None:
             """
         )
     migrate_existing_csv_ledgers(path)
+
+
+def _session_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def create_session(user_id: str, days: int, db_path: str | Path = AUTH_DB_PATH) -> str:
+    """Start a server-side sign-in and return its secret token. Only a hash is stored."""
+    token = secrets.token_urlsafe(32)
+    expires = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    with _connect(Path(db_path)) as connection:
+        connection.execute("DELETE FROM user_sessions WHERE expires_at < ?", (datetime.now(timezone.utc).isoformat(),))
+        connection.execute(
+            "INSERT INTO user_sessions (session_hash, user_id, expires_at) VALUES (?, ?, ?)",
+            (_session_hash(token), user_id, expires),
+        )
+    return token
+
+
+def session_user_id(token: str, db_path: str | Path = AUTH_DB_PATH) -> str | None:
+    with _connect(Path(db_path)) as connection:
+        row = connection.execute(
+            "SELECT user_id FROM user_sessions WHERE session_hash = ? AND expires_at >= ?",
+            (_session_hash(token), datetime.now(timezone.utc).isoformat()),
+        ).fetchone()
+    return row["user_id"] if row else None
+
+
+def end_user_session(token: str, db_path: str | Path = AUTH_DB_PATH) -> None:
+    with _connect(Path(db_path)) as connection:
+        connection.execute("DELETE FROM user_sessions WHERE session_hash = ?", (_session_hash(token),))
+
+
+def end_other_sessions(user_id: str, keep_token: str, db_path: str | Path = AUTH_DB_PATH) -> None:
+    with _connect(Path(db_path)) as connection:
+        connection.execute(
+            "DELETE FROM user_sessions WHERE user_id = ? AND session_hash != ?",
+            (user_id, _session_hash(keep_token)),
+        )
+
+
+class AccountLockedError(ValueError):
+    """Too many failed sign-ins for this email."""
 
 
 MAX_LOGIN_ATTEMPTS = 5
@@ -330,7 +383,7 @@ def authenticate_user(email: str, password: str, db_path: str | Path = AUTH_DB_P
     is_locked, remaining_seconds = check_login_lockout(normalized_email, path)
     if is_locked:
         minutes = max(1, (remaining_seconds + 59) // 60)
-        raise ValueError(f"Account is temporarily locked due to too many failed attempts. Try again in {minutes} minute(s).")
+        raise AccountLockedError(f"Account is temporarily locked due to too many failed attempts. Try again in {minutes} minute(s).")
 
     with _connect(path) as connection:
         row = connection.execute(
@@ -342,14 +395,14 @@ def authenticate_user(email: str, password: str, db_path: str | Path = AUTH_DB_P
     if row is None:
         count, locked, remaining = record_login_failure(normalized_email, path)
         if locked:
-            raise ValueError("Account is temporarily locked due to too many failed attempts. Try again in 5 minutes.")
+            raise AccountLockedError("Account is temporarily locked due to too many failed attempts. Try again in 5 minutes.")
         return None
 
     actual_hash = _hash_password(password, row["password_salt"])
     if not hmac.compare_digest(actual_hash, row["password_hash"]):
         count, locked, remaining = record_login_failure(normalized_email, path)
         if locked:
-            raise ValueError("Account is temporarily locked due to too many failed attempts. Try again in 5 minutes.")
+            raise AccountLockedError("Account is temporarily locked due to too many failed attempts. Try again in 5 minutes.")
         return None
 
     # Clear attempts on successful authentication
@@ -878,10 +931,6 @@ def clear_user_financial_data(user_id: str, db_path: str | Path = AUTH_DB_PATH) 
     if user is None:
         raise ValueError("Account not found. Sign in again before clearing data.")
     avatar = user_avatar_path(user, db_path)
-    ledger_path = user_transactions_path(user["user_id"], db_path)
-    from utils.data_loader import TRANSACTION_COLUMNS, save_transactions
-
-    save_transactions(pd.DataFrame(columns=TRANSACTION_COLUMNS), ledger_path)
     with _connect(Path(db_path)) as connection:
         connection.execute("DELETE FROM transactions WHERE user_id = ?", (user["user_id"],))
         connection.execute("DELETE FROM custom_categories WHERE user_id = ?", (user["user_id"],))

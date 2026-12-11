@@ -195,7 +195,7 @@ def test_import_csv_appends_records(ledger_file):
 
 def test_flexible_csv_mapping_auto_polarity():
     """Test mapping custom bank export columns with auto polarity (+/- amount)."""
-    from pages.transactions import _build_mapped_transactions
+    from services.ledger import build_mapped_transactions
 
     raw_bank_data = pd.DataFrame(
         [
@@ -203,7 +203,7 @@ def test_flexible_csv_mapping_auto_polarity():
             {"TransDate": "2026-08-03", "TransactionDetail": "Whole Foods Market", "NetValue": "-85.20"},
         ]
     )
-    mapped = _build_mapped_transactions(
+    mapped = build_mapped_transactions(
         raw_bank_data,
         date_col="TransDate",
         amount_col="NetValue",
@@ -223,7 +223,7 @@ def test_flexible_csv_mapping_auto_polarity():
 
 def test_flexible_csv_mapping_category_inference():
     """Test category inference across multiple common transaction descriptions."""
-    from pages.transactions import _infer_category
+    from services.ledger import infer_category as _infer_category
 
     assert _infer_category("Monthly Apartment Rent", "expense") == "Housing"
     assert _infer_category("Trader Joe's Groceries", "expense") == "Food"

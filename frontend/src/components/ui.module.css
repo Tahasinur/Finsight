@@ -759,3 +759,62 @@
   background: repeating-linear-gradient(115deg, var(--bar, var(--green)) 0 3px, color-mix(in srgb, var(--bar, var(--green)) 55%, white) 3px 6px);
   transition: width 0.4s ease;
 }
+
+/* Row headers and stacked mobile tables, used by the Risk Score history table. */
+.rowHead {
+  text-align: left;
+  font-weight: 600;
+  padding: 9px 12px;
+}
+
+@media (max-width: 640px) {
+  .stackable .rowHead {
+    display: block;
+    padding: 0 0 4px;
+  }
+
+  /* Short tables: each row becomes a block of "label  value" lines. */
+  .stackable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .stackable,
+  .stackable tbody,
+  .stackable tr {
+    display: block;
+    width: 100%;
+  }
+
+  .stackable tr {
+    padding: 10px 12px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .stackable tr:first-child {
+    border-top: 0;
+  }
+
+  .stackable td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 3px 0;
+    border: 0;
+    text-align: right !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .stackable td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--muted);
+    font-weight: 500;
+    text-align: left;
+  }
+}

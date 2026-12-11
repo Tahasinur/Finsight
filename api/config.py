@@ -14,6 +14,7 @@ FRONTEND_DIST = ROOT / "frontend" / "dist"
 SECRET_FILE = ROOT / ".finsight_secret"
 # Local test accounts recreated on every launch; git-ignored and absent in deployments.
 TEST_ACCOUNTS_FILE = ROOT / "LOCAL_TEST_ACCOUNTS.json"
+ARTIFACTS_DIR = ROOT / "artifacts"
 
 
 def _secret_key() -> str:
@@ -37,6 +38,7 @@ class Settings:
     session_days: int = 7
     secure_cookies: bool = False
     test_accounts_file: Path | None = None
+    artifacts_dir: Path = ARTIFACTS_DIR
 
 
 def load_settings() -> Settings:
@@ -46,4 +48,5 @@ def load_settings() -> Settings:
         secret_key=_secret_key(),
         secure_cookies=os.environ.get("FINSIGHT_SECURE_COOKIES", "").strip() == "1",
         test_accounts_file=TEST_ACCOUNTS_FILE,
+        artifacts_dir=Path(os.environ.get("FINSIGHT_ARTIFACTS_DIR", "").strip() or ARTIFACTS_DIR),
     )

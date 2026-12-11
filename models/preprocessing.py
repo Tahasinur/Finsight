@@ -136,8 +136,8 @@ def preprocess_transactions(frame: pd.DataFrame) -> ProcessingResult:
 			default=np.nan,
 		)
 		engineered["day_of_month"] = dates.dt.day.astype(float)
-		engineered["day_of_week"] = dates.dt.dayofweek.astype(float)
-		engineered["is_weekend"] = dates.dt.dayofweek.ge(5).astype(float)
+		engineered["day_of_week"] = dates.dt.day_of_week.astype(float)
+		engineered["is_weekend"] = dates.dt.day_of_week.ge(5).astype(float)
 		for metric in MONTHLY_METRIC_COLUMNS[1:]:
 			engineered[metric] = months.map(metric_lookup[metric])
 

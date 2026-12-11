@@ -31,10 +31,10 @@ export const NAV_PAGES: NavPage[] = [
   { slug: "overview", label: "Overview", icon: "home", section: "Workspace" },
   { slug: "transactions", label: "Transactions", icon: "list", section: "Workspace" },
   { slug: "data", label: "Clean My Data", icon: "broom", section: "Workspace" },
-  { slug: "spending", label: "Spending Profile", icon: "pie", section: "Insights", placeholder: true },
-  { slug: "risk", label: "Risk Score", icon: "gauge", section: "Insights", placeholder: true },
-  { slug: "unusual", label: "Unusual Transactions", icon: "alert", section: "Insights", placeholder: true },
-  { slug: "categorize", label: "Smart Categorization", icon: "tag", section: "Insights", placeholder: true },
+  { slug: "spending", label: "Spending Profile", icon: "pie", section: "Insights" },
+  { slug: "risk", label: "Risk Score", icon: "gauge", section: "Insights" },
+  { slug: "unusual", label: "Unusual Transactions", icon: "alert", section: "Insights" },
+  { slug: "categorize", label: "Smart Categorization", icon: "tag", section: "Insights" },
   { slug: "buy", label: "Should I Buy This?", icon: "cart", section: "Plan & decide" },
   { slug: "budget", label: "Budget Helper", icon: "wallet", section: "Plan & decide" },
   { slug: "rules", label: "Money Rules", icon: "rules", section: "Plan & decide" },
@@ -43,7 +43,7 @@ export const NAV_PAGES: NavPage[] = [
   { slug: "settings", label: "Settings", icon: "gear", section: "Account" },
   { slug: "profile", label: "Profile", icon: "user", section: "Account" },
   { slug: "admin", label: "Admin Console", icon: "shield", section: "Admin", adminOnly: true },
-  { slug: "model-evaluation", label: "Model Evaluation", icon: "chart", section: "Admin", adminOnly: true },
+  { slug: "model-evaluation", label: "Model Lab", icon: "chart", section: "Admin", adminOnly: true },
 ];
 
 export const PAGE_ALIASES: Record<string, string> = {

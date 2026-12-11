@@ -10,7 +10,7 @@ from fastapi import Depends, HTTPException, Request, Response, status
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from api.config import Settings
-from utils.auth import get_user_by_id
+from utils.auth import create_session, end_user_session, get_user_by_id, session_user_id
 from utils.data_loader import load_transactions
 
 SESSION_COOKIE = "finsight_session"
@@ -25,42 +25,21 @@ def _serializer(settings: Settings) -> URLSafeTimedSerializer:
 
 
 def issue_token(settings: Settings, user_id: str) -> str:
-    """Signed session token: set as the web cookie, or handed to mobile clients as a bearer token."""
-    return _serializer(settings).dumps({"uid": user_id})
+    """Open a server-side session and sign its id: set as the web cookie, or handed to mobile as a bearer token."""
+    session_token = create_session(user_id, settings.session_days, settings.db_path)
+    return _serializer(settings).dumps({"sid": session_token})
 
 
 def start_session(response: Response, settings: Settings, user_id: str) -> None:
-    token = issue_token(settings, user_id)
     response.set_cookie(
         SESSION_COOKIE,
-        token,
+        issue_token(settings, user_id),
         max_age=settings.session_days * 86400,
         httponly=True,
         samesite="lax",
         secure=settings.secure_cookies,
         path="/",
     )
-
-
-def end_session(response: Response) -> None:
-    response.delete_cookie(SESSION_COOKIE, path="/")
-
-
-@dataclass
-class Session:
-    user: dict
-    db_path: Path
-
-    @property
-    def user_id(self) -> str:
-        return self.user["user_id"]
-
-    @property
-    def is_admin(self) -> bool:
-        return self.user.get("role") == "admin"
-
-    def ledger(self) -> pd.DataFrame:
-        return load_transactions(user_id=self.user_id, db_path=self.db_path)
 
 
 def _request_token(request: Request) -> str | None:
@@ -74,18 +53,53 @@ def _request_token(request: Request) -> str | None:
     return None
 
 
-def current_session(request: Request, settings: Settings = Depends(get_settings)) -> Session:
-    token = _request_token(request)
-    if not token:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
+def read_session_token(request: Request, settings: Settings) -> str | None:
+    """The session id from the cookie or bearer token, or None if there is none or it was tampered with."""
+    signed = _request_token(request)
+    if not signed:
+        return None
     try:
-        data = _serializer(settings).loads(token, max_age=settings.session_days * 86400)
+        data = _serializer(settings).loads(signed, max_age=settings.session_days * 86400)
     except (BadSignature, SignatureExpired):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your session expired. Sign in again.") from None
-    user = get_user_by_id(str(data.get("uid", "")), settings.db_path)
+        return None
+    return str(data.get("sid", "")) or None if isinstance(data, dict) else None
+
+
+def end_session(request: Request, response: Response, settings: Settings) -> None:
+    token = read_session_token(request, settings)
+    if token:
+        end_user_session(token, settings.db_path)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+
+
+@dataclass
+class Session:
+    user: dict
+    db_path: Path
+    token: str
+    artifacts_dir: Path
+
+    @property
+    def user_id(self) -> str:
+        return self.user["user_id"]
+
+    @property
+    def is_admin(self) -> bool:
+        return self.user.get("role") == "admin"
+
+    def ledger(self) -> pd.DataFrame:
+        return load_transactions(user_id=self.user_id, db_path=self.db_path)
+
+
+def current_session(request: Request, settings: Settings = Depends(get_settings)) -> Session:
+    if not _request_token(request):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in to continue.")
+    token = read_session_token(request, settings)
+    user_id = session_user_id(token, settings.db_path) if token else None
+    user = get_user_by_id(user_id, settings.db_path) if user_id else None
     if user is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account not found. Sign in again.")
-    return Session(user=user, db_path=settings.db_path)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your session expired. Sign in again.")
+    return Session(user=user, db_path=settings.db_path, token=token, artifacts_dir=settings.artifacts_dir)
 
 
 def admin_session(session: Session = Depends(current_session)) -> Session:

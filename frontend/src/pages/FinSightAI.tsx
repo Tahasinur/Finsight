@@ -89,16 +89,16 @@ export function FinSightAI() {
         </Card>
         <Card title="Should I buy this?" action={<Link to="/buy" className={ui.ghost}>Check a purchase</Link>}>
           {!purchase ? (
-            <p className={ui.muted}>Check a purchase to include its estimate and goal impact.</p>
+            <p className={ui.muted}>Check a purchase to include its verdict and goal impact.</p>
           ) : (
             <>
               <p>
                 <b>{purchase.item_name}</b> · {money(purchase.price)}
               </p>
               <p>
-                Main estimate <b>{purchase.prediction.logistic_regression.predicted_class}</b> · second opinion <b>{purchase.prediction.knn.predicted_class}</b>
+                Verdict: <b>{purchase.prediction.verdict}</b>
               </p>
-              <p className={ui.tableNote}>Estimates use synthetic examples, not observed purchases.</p>
+              <p className={ui.tableNote}>{purchase.reasons?.[0]}</p>
             </>
           )}
         </Card>

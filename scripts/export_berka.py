@@ -32,7 +32,7 @@ def main() -> None:
             frame = pd.read_sql(text(f"SELECT * FROM `{table}`"), connection)
             path = OUTPUT_DIR / f"{table}.csv"
             frame.to_csv(path, index=False)
-            print(f"{table:<9} {len(frame):>9,} rows → {path}")
+            print(f"{table:<9} {len(frame):>9,} rows -> {path}")
 
 
 if __name__ == "__main__":
